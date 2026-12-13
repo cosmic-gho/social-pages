@@ -1,0 +1,45 @@
+{
+  "defaultProfileId": "elonmusk",
+  "profiles": [
+    {
+      "id": "elonmusk",
+      "name": "Elon Musk",
+      "username": "@elonmusk",
+      "handle": "elonmusk",
+      "avatar": "https://pbs.twimg.com/profile_images/2122506092437504001/NSS4RHyZ_400x400.jpg",
+      "cover": "",
+      "bio": "",
+      "location": "",
+      "website": "",
+      "joined": "September 2009",
+      "following": "1,410",
+      "followers": "239.2M",
+      "verified": true,
+      "badgeColor": "blue",
+      "posts": [
+        {
+          "id": "seed-1",
+          "text": "True",
+          "image": "",
+          "time": "6h",
+          "replies": "920",
+          "reposts": "792",
+          "likes": "7.8K",
+          "views": "1.8M",
+          "pinned": false
+        },
+        {
+          "id": "seed-2",
+          "text": "Starlink is awesome",
+          "image": "",
+          "time": "8h",
+          "replies": "1.2K",
+          "reposts": "3.4K",
+          "likes": "28K",
+          "views": "4.1M",
+          "pinned": false
+        }
+      ]
+    }
+  ]
+}

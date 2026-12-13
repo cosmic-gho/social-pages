@@ -1,0 +1,19 @@
+{
+  "name": "x-profile-studio",
+  "version": "1.0.0",
+  "description": "Node.js + Express backend and Admin Panel for x2.html X profiles and posts",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "dependencies": {
+    "dotenv": "^18.0.10",
+    "express": "^4.21.2",
+    "multer": "^2.5.0",
+    "pg": "^8.23.1"
+  }
+}

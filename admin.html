@@ -1,0 +1,1470 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin Panel — X Profile Studio</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    :root {
+      --bg: #000000;
+      --surface: #16181c;
+      --surface-2: #1d2026;
+      --border: #2f3336;
+      --text: #e7e9ea;
+      --muted: #71767b;
+      --blue: #1d9bf0;
+      --blue-hover: #1a8cd8;
+      --gold: #e2b719;
+      --gray: #829aab;
+      --danger: #f4212e;
+      --success: #00ba7c;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+      min-height: 100vh;
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    /* Top Bar */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: rgba(0, 0, 0, 0.85);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 18px;
+      font-weight: 800;
+    }
+
+    .brand-logo {
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      background: #fff;
+      color: #000;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 900;
+      font-size: 18px;
+    }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    /* Buttons */
+    .btn {
+      border-radius: 9999px;
+      padding: 8px 16px;
+      font-weight: 700;
+      font-size: 14px;
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--text);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: background 0.15s, border-color 0.15s, opacity 0.15s;
+    }
+
+    .btn:hover {
+      background: rgba(231, 233, 234, 0.1);
+    }
+
+    .btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--blue);
+      border-color: var(--blue);
+      color: #fff;
+    }
+
+    .btn-primary:hover {
+      background: var(--blue-hover);
+      border-color: var(--blue-hover);
+    }
+
+    .btn-light {
+      background: #e7e9ea;
+      border-color: #e7e9ea;
+      color: #0f1419;
+    }
+
+    .btn-light:hover {
+      background: #d6d9db;
+    }
+
+    .btn-danger {
+      border-color: rgba(244, 33, 46, 0.5);
+      color: var(--danger);
+    }
+
+    .btn-danger:hover {
+      background: rgba(244, 33, 46, 0.14);
+    }
+
+    .btn-sm {
+      padding: 5px 11px;
+      font-size: 13px;
+    }
+
+    /* Main Grid */
+    .layout {
+      max-width: 1240px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: 320px 1fr;
+      min-height: calc(100vh - 61px);
+    }
+
+    @media (max-width: 880px) {
+      .layout {
+        grid-template-columns: 1fr;
+      }
+      .sidebar {
+        border-right: none;
+        border-bottom: 1px solid var(--border);
+      }
+    }
+
+    /* Sidebar */
+    .sidebar {
+      border-right: 1px solid var(--border);
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .sidebar-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .sidebar-title {
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .search-input {
+      width: 100%;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 9999px;
+      padding: 9px 14px;
+      color: var(--text);
+      font-size: 14px;
+      outline: none;
+    }
+
+    .search-input:focus {
+      border-color: var(--blue);
+    }
+
+    .profile-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .profile-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 12px;
+      border-radius: 14px;
+      border: 1px solid transparent;
+      background: var(--surface);
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s;
+    }
+
+    .profile-item:hover {
+      background: var(--surface-2);
+    }
+
+    .profile-item.active {
+      border-color: var(--blue);
+      background: rgba(29, 155, 240, 0.1);
+    }
+
+    .mini-avatar {
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      background: #2f3336;
+      overflow: hidden;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 16px;
+    }
+
+    .mini-avatar img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .profile-item-info {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .profile-item-name {
+      font-weight: 700;
+      font-size: 14px;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .profile-item-handle {
+      color: var(--muted);
+      font-size: 13px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      background: rgba(29, 155, 240, 0.18);
+      color: var(--blue);
+    }
+
+    .pill-muted {
+      background: rgba(113, 118, 123, 0.2);
+      color: var(--muted);
+    }
+
+    .verified-dot {
+      display: inline-flex;
+      align-items: center;
+      color: var(--blue);
+      flex-shrink: 0;
+    }
+
+    .verified-dot svg {
+      width: 16px;
+      height: 16px;
+      fill: currentColor;
+      display: block;
+    }
+
+    .verified-dot.lg svg {
+      width: 20px;
+      height: 20px;
+    }
+
+    .verified-dot.gold { color: var(--gold); }
+    .verified-dot.gray { color: var(--gray); }
+
+    .stat-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .stat-chip svg {
+      width: 16px;
+      height: 16px;
+      fill: currentColor;
+    }
+
+    .field label.icon-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .field label.icon-label svg {
+      width: 15px;
+      height: 15px;
+      fill: currentColor;
+    }
+
+    /* Workspace */
+    .workspace {
+      padding: 24px;
+      max-width: 880px;
+      width: 100%;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px;
+      margin-bottom: 20px;
+    }
+
+    .workspace-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+
+    .workspace-identity {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .workspace-identity h1 {
+      font-size: 22px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .workspace-identity .sub {
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .workspace-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    /* Sub-tabs */
+    .subtabs {
+      display: flex;
+      gap: 8px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 20px;
+    }
+
+    .subtab {
+      padding: 10px 16px;
+      font-weight: 700;
+      font-size: 14px;
+      color: var(--muted);
+      cursor: pointer;
+      border-bottom: 3px solid transparent;
+      background: none;
+      border-top: none;
+      border-left: none;
+      border-right: none;
+    }
+
+    .subtab.active {
+      color: var(--text);
+      border-bottom-color: var(--blue);
+    }
+
+    /* Forms */
+    .form-title {
+      font-size: 16px;
+      font-weight: 800;
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .form-grid-4 {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    @media (max-width: 640px) {
+      .form-grid, .form-grid-4 {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-bottom: 14px;
+    }
+
+    .field.no-mb {
+      margin-bottom: 0;
+    }
+
+    .field label {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--muted);
+    }
+
+    .field input[type="text"],
+    .field input[type="url"],
+    .field textarea,
+    .field select {
+      width: 100%;
+      background: #0b0d10;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      color: var(--text);
+      font-size: 14px;
+      font-family: inherit;
+      outline: none;
+    }
+
+    .field textarea {
+      min-height: 92px;
+      resize: vertical;
+    }
+
+    .field input:focus,
+    .field textarea:focus,
+    .field select:focus {
+      border-color: var(--blue);
+    }
+
+    .upload-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .upload-row input[type="text"] {
+      flex: 1;
+    }
+
+    .checkbox-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 18px;
+      margin: 8px 0 16px;
+    }
+
+    .checkbox-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 14px;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .checkbox-label input {
+      width: 16px;
+      height: 16px;
+      accent-color: var(--blue);
+    }
+
+    /* Visual Banner Preview */
+    .profile-preview-banner {
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      overflow: hidden;
+      margin-bottom: 18px;
+      background: #000;
+    }
+
+    .preview-cover {
+      height: 110px;
+      background: linear-gradient(135deg, #1a1a1a, #333);
+      overflow: hidden;
+    }
+
+    .preview-cover img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .preview-bar {
+      padding: 0 16px 14px;
+      display: flex;
+      align-items: flex-end;
+      gap: 12px;
+    }
+
+    .preview-avatar {
+      width: 68px;
+      height: 68px;
+      border-radius: 50%;
+      border: 3px solid #000;
+      margin-top: -34px;
+      background: #333;
+      overflow: hidden;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 24px;
+      font-weight: 800;
+    }
+
+    .preview-avatar img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .preview-meta {
+      padding-top: 6px;
+    }
+
+    .preview-meta .pname {
+      font-weight: 800;
+      font-size: 16px;
+    }
+
+    .preview-meta .phandle {
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    /* Posts List */
+    .posts-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .post-card {
+      background: #0b0d10;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px 16px;
+    }
+
+    .post-card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 8px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .post-card-text {
+      font-size: 15px;
+      white-space: pre-wrap;
+      word-break: break-word;
+      margin-bottom: 10px;
+    }
+
+    .post-card-img {
+      max-height: 220px;
+      max-width: 100%;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      margin-bottom: 10px;
+      display: block;
+    }
+
+    .post-card-stats {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+      font-size: 13px;
+      color: var(--muted);
+      margin-bottom: 12px;
+    }
+
+    .post-card-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .form-footer {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 10px;
+      margin-top: 10px;
+    }
+
+    .post-img-preview {
+      margin-top: 8px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .post-img-preview img {
+      height: 64px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+    }
+
+    .empty-box {
+      text-align: center;
+      padding: 36px 20px;
+      color: var(--muted);
+      border: 1px dashed var(--border);
+      border-radius: 14px;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      right: 20px;
+      bottom: 20px;
+      background: var(--blue);
+      color: #fff;
+      padding: 12px 18px;
+      border-radius: 12px;
+      font-weight: 700;
+      font-size: 14px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+      opacity: 0;
+      transform: translateY(12px);
+      pointer-events: none;
+      transition: opacity 0.2s, transform 0.2s;
+      z-index: 200;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .toast.error {
+      background: var(--danger);
+    }
+
+    .hidden {
+      display: none !important;
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-logo">𝕏</span>
+      <span>Profile Studio Admin</span>
+    </div>
+    <div class="topbar-actions">
+      <a href="/x2.html" target="_blank" class="btn">View Default Profile ↗</a>
+      <button class="btn btn-primary" id="new-profile-btn">+ New Profile</button>
+    </div>
+  </header>
+
+  <main class="layout">
+    <aside class="sidebar">
+      <div class="sidebar-header">
+        <span class="sidebar-title">Profiles (<span id="profile-count">0</span>)</span>
+      </div>
+      <input type="text" class="search-input" id="profile-search" placeholder="Search profiles...">
+      <div class="profile-list" id="profile-list"></div>
+    </aside>
+
+    <section class="workspace" id="workspace">
+      <div class="empty-box">Loading profiles...</div>
+    </section>
+  </main>
+
+  <input type="file" id="hidden-file-input" accept="image/png,image/jpeg,image/webp,image/gif" class="hidden">
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const X_ICONS = {
+      verified: '<svg viewBox="0 0 22 22"><path d="M20.396 11c-.018-.646-.215-1.275-.57-1.816-.354-.54-.852-.972-1.438-1.246.223-.607.27-1.264.14-1.897-.131-.634-.437-1.218-.882-1.687-.47-.445-1.053-.75-1.687-.882-.633-.13-1.29-.083-1.897.14-.273-.587-.704-1.086-1.245-1.44S11.647 1.62 11 1.604c-.646.017-1.273.213-1.813.568s-.969.854-1.24 1.44c-.608-.223-1.267-.272-1.902-.14-.635.13-1.22.436-1.69.882-.445.47-.749 1.055-.878 1.688-.13.633-.08 1.29.144 1.896-.587.274-1.087.705-1.443 1.245-.356.54-.555 1.17-.574 1.817.02.647.218 1.276.574 1.817.356.54.856.972 1.443 1.245-.224.606-.274 1.263-.144 1.896.13.634.433 1.218.877 1.688.47.443 1.054.747 1.687.878.633.132 1.29.084 1.897-.136.274.586.705 1.084 1.246 1.439.54.354 1.17.551 1.816.569.647-.016 1.276-.213 1.817-.567s.972-.854 1.245-1.44c.604.239 1.266.296 1.903.164.636-.132 1.22-.447 1.68-.907.46-.46.776-1.044.908-1.681s.075-1.299-.165-1.903c.586-.274 1.084-.705 1.439-1.246.354-.54.551-1.17.569-1.816zM9.662 14.85l-3.429-3.428 1.293-1.302 2.072 2.072 4.4-4.794 1.347 1.246z"></path></svg>',
+      reply: '<svg viewBox="0 0 24 24"><path d="M1.751 10c0-4.42 3.584-8 8.005-8h4.366c4.49 0 8.129 3.64 8.129 8.13 0 2.96-1.607 5.68-4.196 7.11l-8.054 4.46v-3.69h-.067c-4.49.1-8.183-3.51-8.183-8.01zm8.005-6c-3.317 0-6.005 2.69-6.005 6 0 3.37 2.77 6.08 6.138 6.01l.351-.01h1.761v2.3l5.087-2.81c1.951-1.08 3.163-3.13 3.163-5.36 0-3.39-2.744-6.13-6.129-6.13H9.756z"></path></svg>',
+      repost: '<svg viewBox="0 0 24 24"><path d="M4.5 3.88l4.432 4.14-1.364 1.46L5.5 7.55V16c0 1.1.896 2 2 2H13v2H7.5c-2.209 0-4-1.79-4-4V7.55L1.432 9.48.068 8.02 4.5 3.88zM16.5 6H11V4h5.5c2.209 0 4 1.79 4 4v8.45l2.068-1.93 1.364 1.46-4.432 4.14-4.432-4.14 1.364-1.46 2.068 1.93V8c0-1.1-.896-2-2-2z"></path></svg>',
+      like: '<svg viewBox="0 0 24 24"><path d="M16.697 5.5c-1.222-.06-2.679.51-3.89 2.16l-.805 1.09-.806-1.09C9.984 6.01 8.526 5.44 7.304 5.5c-1.243.07-2.349.78-2.91 1.91-.552 1.12-.633 2.78.479 4.82 1.074 1.97 3.257 4.27 7.129 6.61 3.87-2.34 6.052-4.64 7.126-6.61 1.111-2.04 1.03-3.7.477-4.82-.561-1.13-1.666-1.84-2.908-1.91zm4.187 7.69c-1.351 2.48-4.001 5.12-8.379 7.67l-.503.3-.504-.3c-4.379-2.55-7.029-5.19-8.382-7.67-1.36-2.5-1.41-4.86-.514-6.67.887-1.79 2.647-2.91 4.601-3.01 1.651-.09 3.368.56 4.798 2.01 1.429-1.45 3.146-2.1 4.796-2.01 1.954.1 3.714 1.22 4.601 3.01.896 1.81.846 4.17-.514 6.67z"></path></svg>',
+      views: '<svg viewBox="0 0 24 24"><path d="M8.75 21V3h2v18h-2zM18 21V8.5h2V21h-2zM4 21l.004-10h2L6 21H4zm9.248 0v-7h2v7h-2z"></path></svg>',
+      pin: '<svg viewBox="0 0 24 24" style="width:12px;height:12px;fill:currentColor;margin-right:4px;"><path d="M7 4.5C7 3.12 8.12 2 9.5 2h5C15.88 2 17 3.12 17 4.5v5.26L20.12 16H13v5l-1 2-1-2v-5H3.88L7 9.76V4.5z"></path></svg>',
+    };
+
+    function verifiedBadgeHtml(profile, large = false) {
+      if (!profile.verified) return '';
+      const color = escapeHtml(profile.badgeColor || 'blue');
+      return `<span class="verified-dot ${color} ${large ? 'lg' : ''}">${X_ICONS.verified}</span>`;
+    }
+
+    const state = {
+      profiles: [],
+      defaultProfileId: null,
+      selectedProfileId: null,
+      creatingNew: false,
+      activeTab: 'posts', // 'posts' | 'settings'
+      editingPostId: null,
+      searchQuery: '',
+    };
+
+    const profileListEl = document.getElementById('profile-list');
+    const profileCountEl = document.getElementById('profile-count');
+    const profileSearchEl = document.getElementById('profile-search');
+    const workspaceEl = document.getElementById('workspace');
+    const newProfileBtn = document.getElementById('new-profile-btn');
+    const hiddenFileInput = document.getElementById('hidden-file-input');
+    const toastEl = document.getElementById('toast');
+
+    let toastTimer = null;
+    function showToast(message, isError = false) {
+      toastEl.textContent = message;
+      toastEl.classList.toggle('error', isError);
+      toastEl.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2800);
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    async function api(url, options = {}) {
+      const res = await fetch(url, {
+        headers: options.body instanceof FormData ? {} : { 'Content-Type': 'application/json' },
+        ...options,
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(data.error || `Request failed (${res.status})`);
+      }
+      return data;
+    }
+
+    function pickAndUploadImage(onUploaded) {
+      hiddenFileInput.value = '';
+      hiddenFileInput.onchange = async () => {
+        const file = hiddenFileInput.files && hiddenFileInput.files[0];
+        if (!file) return;
+        const formData = new FormData();
+        formData.append('file', file);
+        try {
+          showToast('Uploading image...');
+          const data = await api('/api/upload', { method: 'POST', body: formData });
+          onUploaded(data.url);
+          showToast('Image uploaded');
+        } catch (err) {
+          showToast(err.message, true);
+        }
+      };
+      hiddenFileInput.click();
+    }
+
+    function getSelectedProfile() {
+      return state.profiles.find(p => p.id === state.selectedProfileId) || null;
+    }
+
+    async function loadProfiles(keepSelection = true) {
+      try {
+        const data = await api('/api/profiles');
+        state.profiles = data.profiles || [];
+        state.defaultProfileId = data.defaultProfileId || null;
+
+        if (!keepSelection || !state.profiles.some(p => p.id === state.selectedProfileId)) {
+          state.selectedProfileId = state.defaultProfileId || (state.profiles[0] ? state.profiles[0].id : null);
+        }
+        renderAll();
+      } catch (err) {
+        showToast(err.message, true);
+      }
+    }
+
+    function renderSidebar() {
+      const q = state.searchQuery.trim().toLowerCase();
+      const filtered = state.profiles.filter(p =>
+        !q ||
+        p.name.toLowerCase().includes(q) ||
+        p.username.toLowerCase().includes(q)
+      );
+
+      profileCountEl.textContent = String(state.profiles.length);
+
+      if (filtered.length === 0) {
+        profileListEl.innerHTML = `<div class="empty-box" style="padding:20px;">No profiles found.</div>`;
+        return;
+      }
+
+      profileListEl.innerHTML = filtered.map(p => {
+        const isActive = !state.creatingNew && p.id === state.selectedProfileId;
+        const isDefault = p.id === state.defaultProfileId;
+        const avatarHtml = p.avatar
+          ? `<img src="${escapeHtml(p.avatar)}" alt="">`
+          : escapeHtml((p.name || '?').charAt(0).toUpperCase());
+        const badgeHtml = verifiedBadgeHtml(p, false);
+        return `
+          <div class="profile-item ${isActive ? 'active' : ''}" data-profile-id="${escapeHtml(p.id)}">
+            <div class="mini-avatar">${avatarHtml}</div>
+            <div class="profile-item-info">
+              <div class="profile-item-name">
+                <span>${escapeHtml(p.name)}</span>
+                ${badgeHtml}
+              </div>
+              <div class="profile-item-handle">${escapeHtml(p.username)} · ${p.posts.length} posts</div>
+            </div>
+            ${isDefault ? '<span class="pill">Default</span>' : ''}
+          </div>
+        `;
+      }).join('');
+
+      profileListEl.querySelectorAll('.profile-item').forEach(el => {
+        el.addEventListener('click', () => {
+          state.creatingNew = false;
+          state.selectedProfileId = el.dataset.profileId;
+          state.editingPostId = null;
+          renderAll();
+        });
+      });
+    }
+
+    function renderProfileForm(profile, isNew) {
+      const p = profile || {
+        name: '',
+        handle: '',
+        avatar: '',
+        cover: '',
+        bio: '',
+        location: '',
+        website: '',
+        joined: new Date().toLocaleDateString('en-US', { month: 'long', year: 'numeric' }),
+        following: '0',
+        followers: '0',
+        verified: true,
+        badgeColor: 'blue',
+      };
+      const isDefault = !isNew && p.id === state.defaultProfileId;
+
+      return `
+        <div class="card">
+          <div class="form-title">
+            <span>${isNew ? 'Create New X Profile' : 'Edit Profile Details'}</span>
+            ${isNew && state.profiles.length ? '<button type="button" class="btn btn-sm" id="cancel-new-profile">Cancel</button>' : ''}
+          </div>
+
+          <div class="profile-preview-banner">
+            <div class="preview-cover" id="preview-cover">
+              ${p.cover ? `<img src="${escapeHtml(p.cover)}" referrerpolicy="no-referrer" alt="">` : ''}
+            </div>
+            <div class="preview-bar">
+              <div class="preview-avatar" id="preview-avatar">
+                ${p.avatar ? `<img src="${escapeHtml(p.avatar)}" referrerpolicy="no-referrer" alt="">` : escapeHtml((p.name || 'X').charAt(0).toUpperCase())}
+              </div>
+              <div class="preview-meta">
+                <div class="pname" id="preview-name">${escapeHtml(p.name || 'Display Name')}</div>
+                <div class="phandle" id="preview-handle">${p.handle ? '@' + escapeHtml(p.handle) : '@username'}</div>
+              </div>
+            </div>
+          </div>
+
+          <form id="profile-form">
+            <div class="form-grid">
+              <div class="field">
+                <label for="pf-name">Display Name *</label>
+                <input type="text" id="pf-name" required placeholder="e.g. Vitalik Buterin" value="${escapeHtml(p.name)}">
+              </div>
+              <div class="field">
+                <label for="pf-username">Username (without @) *</label>
+                <input type="text" id="pf-username" required placeholder="e.g. VitalikButerin" value="${escapeHtml(p.handle || '')}">
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="pf-avatar">Avatar Image URL</label>
+              <div class="upload-row">
+                <input type="text" id="pf-avatar" placeholder="https://... (paste avatar image URL or upload)" value="${escapeHtml(p.avatar)}">
+                <button type="button" class="btn btn-sm" id="upload-avatar-btn">Upload</button>
+                <button type="button" class="btn btn-sm" id="clear-avatar-btn">Clear</button>
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="pf-cover">Cover Image URL</label>
+              <div class="upload-row">
+                <input type="text" id="pf-cover" placeholder="https://... (paste cover image URL or upload)" value="${escapeHtml(p.cover)}">
+                <button type="button" class="btn btn-sm" id="upload-cover-btn">Upload</button>
+                <button type="button" class="btn btn-sm" id="clear-cover-btn">Clear</button>
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="pf-bio">Bio</label>
+              <textarea id="pf-bio" placeholder="Write profile bio...">${escapeHtml(p.bio)}</textarea>
+            </div>
+
+            <div class="form-grid">
+              <div class="field">
+                <label for="pf-joined">Joined Date</label>
+                <input type="text" id="pf-joined" placeholder="e.g. September 2009" value="${escapeHtml(p.joined)}">
+              </div>
+              <div class="field">
+                <label for="pf-location">Location (optional)</label>
+                <input type="text" id="pf-location" placeholder="e.g. San Francisco, CA" value="${escapeHtml(p.location || '')}">
+              </div>
+            </div>
+
+            <div class="form-grid">
+              <div class="field">
+                <label for="pf-website">Website (optional)</label>
+                <input type="text" id="pf-website" placeholder="e.g. x.com" value="${escapeHtml(p.website || '')}">
+              </div>
+              <div class="field">
+                <label for="pf-badge">Verified Badge Color</label>
+                <select id="pf-badge">
+                  <option value="blue" ${p.badgeColor === 'blue' ? 'selected' : ''}>Blue Checkmark</option>
+                  <option value="gold" ${p.badgeColor === 'gold' ? 'selected' : ''}>Gold Checkmark (Org)</option>
+                  <option value="gray" ${p.badgeColor === 'gray' ? 'selected' : ''}>Gray Checkmark (Gov)</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="form-grid">
+              <div class="field">
+                <label for="pf-following">Following Count</label>
+                <input type="text" id="pf-following" placeholder="e.g. 1,410" value="${escapeHtml(p.following)}">
+              </div>
+              <div class="field">
+                <label for="pf-followers">Followers Count</label>
+                <input type="text" id="pf-followers" placeholder="e.g. 239.2M" value="${escapeHtml(p.followers)}">
+              </div>
+            </div>
+
+            <div class="checkbox-row">
+              <label class="checkbox-label">
+                <input type="checkbox" id="pf-verified" ${p.verified ? 'checked' : ''}>
+                Verified account
+              </label>
+              <label class="checkbox-label">
+                <input type="checkbox" id="pf-default" ${isDefault ? 'checked' : ''}>
+                Set as default profile for x2.html
+              </label>
+            </div>
+
+            <div class="form-footer">
+              <button type="submit" class="btn btn-primary">${isNew ? 'Create Profile' : 'Save Profile Changes'}</button>
+            </div>
+          </form>
+        </div>
+      `;
+    }
+
+    function bindProfileForm(profile, isNew) {
+      const form = document.getElementById('profile-form');
+      if (!form) return;
+
+      const nameIn = document.getElementById('pf-name');
+      const userIn = document.getElementById('pf-username');
+      const avatarIn = document.getElementById('pf-avatar');
+      const coverIn = document.getElementById('pf-cover');
+
+      const updateLivePreview = () => {
+        document.getElementById('preview-name').textContent = nameIn.value.trim() || 'Display Name';
+        const cleanUser = userIn.value.trim().replace(/^@+/, '');
+        document.getElementById('preview-handle').textContent = cleanUser ? '@' + cleanUser : '@username';
+
+        const pAvatar = document.getElementById('preview-avatar');
+        if (avatarIn.value.trim()) {
+          pAvatar.innerHTML = `<img src="${escapeHtml(avatarIn.value.trim())}" referrerpolicy="no-referrer" alt="">`;
+        } else {
+          pAvatar.textContent = (nameIn.value.trim() || 'X').charAt(0).toUpperCase();
+        }
+
+        const pCover = document.getElementById('preview-cover');
+        pCover.innerHTML = coverIn.value.trim()
+          ? `<img src="${escapeHtml(coverIn.value.trim())}" referrerpolicy="no-referrer" alt="">`
+          : '';
+      };
+
+      [nameIn, userIn, avatarIn, coverIn].forEach(el => el.addEventListener('input', updateLivePreview));
+
+      document.getElementById('upload-avatar-btn').addEventListener('click', () => {
+        pickAndUploadImage(url => {
+          avatarIn.value = url;
+          updateLivePreview();
+        });
+      });
+
+      document.getElementById('clear-avatar-btn').addEventListener('click', () => {
+        avatarIn.value = '';
+        updateLivePreview();
+      });
+
+      document.getElementById('upload-cover-btn').addEventListener('click', () => {
+        pickAndUploadImage(url => {
+          coverIn.value = url;
+          updateLivePreview();
+        });
+      });
+
+      document.getElementById('clear-cover-btn').addEventListener('click', () => {
+        coverIn.value = '';
+        updateLivePreview();
+      });
+
+      const cancelBtn = document.getElementById('cancel-new-profile');
+      if (cancelBtn) {
+        cancelBtn.addEventListener('click', () => {
+          state.creatingNew = false;
+          renderAll();
+        });
+      }
+
+      form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const payload = {
+          name: nameIn.value.trim(),
+          username: userIn.value.trim(),
+          avatar: avatarIn.value.trim(),
+          cover: coverIn.value.trim(),
+          bio: document.getElementById('pf-bio').value,
+          joined: document.getElementById('pf-joined').value.trim(),
+          location: document.getElementById('pf-location').value.trim(),
+          website: document.getElementById('pf-website').value.trim(),
+          following: document.getElementById('pf-following').value.trim() || '0',
+          followers: document.getElementById('pf-followers').value.trim() || '0',
+          verified: document.getElementById('pf-verified').checked,
+          badgeColor: document.getElementById('pf-badge').value,
+          isDefault: document.getElementById('pf-default').checked,
+        };
+
+        try {
+          if (isNew) {
+            const res = await api('/api/profiles', {
+              method: 'POST',
+              body: JSON.stringify(payload),
+            });
+            state.creatingNew = false;
+            state.selectedProfileId = res.profile.id;
+            state.activeTab = 'posts';
+            await loadProfiles(true);
+            showToast(`Created ${res.profile.username}`);
+          } else {
+            const res = await api(`/api/profiles/${encodeURIComponent(profile.id)}`, {
+              method: 'PUT',
+              body: JSON.stringify(payload),
+            });
+            await loadProfiles(true);
+            showToast(`Updated ${res.profile.username}`);
+          }
+        } catch (err) {
+          showToast(err.message, true);
+        }
+      });
+    }
+
+    function renderPostsManager(profile) {
+      const editingPost = state.editingPostId
+        ? profile.posts.find(p => p.id === state.editingPostId)
+        : null;
+
+      const formValues = editingPost || {
+        text: '',
+        image: '',
+        time: 'now',
+        replies: '0',
+        reposts: '0',
+        likes: '0',
+        views: '0',
+        pinned: false,
+      };
+
+      const postsHtml = profile.posts.length === 0
+        ? `<div class="empty-box">No posts yet for ${escapeHtml(profile.username)}. Add one above!</div>`
+        : profile.posts.map((post, idx) => `
+            <div class="post-card" data-post-id="${escapeHtml(post.id)}">
+              <div class="post-card-top">
+                <div>
+                  ${post.pinned ? `<span class="pill" style="margin-right:6px;">${X_ICONS.pin}Pinned</span>` : ''}
+                  <span>Posted · <strong>${escapeHtml(post.time || 'now')}</strong></span>
+                </div>
+                <span>#${idx + 1}</span>
+              </div>
+              ${post.text ? `<div class="post-card-text">${escapeHtml(post.text)}</div>` : ''}
+              ${post.image ? `<img class="post-card-img" src="${escapeHtml(post.image)}" alt="">` : ''}
+              <div class="post-card-stats">
+                <span class="stat-chip">${X_ICONS.reply} ${escapeHtml(post.replies)}</span>
+                <span class="stat-chip">${X_ICONS.repost} ${escapeHtml(post.reposts)}</span>
+                <span class="stat-chip">${X_ICONS.like} ${escapeHtml(post.likes)}</span>
+                <span class="stat-chip">${X_ICONS.views} ${escapeHtml(post.views)}</span>
+              </div>
+              <div class="post-card-actions">
+                <button class="btn btn-sm" data-action="edit">Edit</button>
+                <button class="btn btn-sm" data-action="pin">${post.pinned ? 'Unpin' : 'Pin'}</button>
+                <button class="btn btn-sm" data-action="up" ${idx === 0 ? 'disabled' : ''}>↑ Up</button>
+                <button class="btn btn-sm" data-action="down" ${idx === profile.posts.length - 1 ? 'disabled' : ''}>↓ Down</button>
+                <button class="btn btn-sm btn-danger" data-action="delete">Delete</button>
+              </div>
+            </div>
+          `).join('');
+
+      return `
+        <div class="card">
+          <div class="form-title">
+            <span>${editingPost ? 'Edit Post' : `Add Post as ${escapeHtml(profile.username)}`}</span>
+            ${editingPost ? '<button type="button" class="btn btn-sm" id="cancel-edit-post">Cancel Edit</button>' : ''}
+          </div>
+
+          <form id="post-form">
+            <div class="field">
+              <label for="post-text">Post Content</label>
+              <textarea id="post-text" placeholder="What is happening?!">${escapeHtml(formValues.text)}</textarea>
+            </div>
+
+            <div class="form-grid">
+              <div class="field">
+                <label for="post-image">Post Image URL or Upload (optional)</label>
+                <div class="upload-row">
+                  <input type="text" id="post-image" placeholder="https://... or upload" value="${escapeHtml(formValues.image || '')}">
+                  <button type="button" class="btn btn-sm" id="upload-post-img-btn">Upload</button>
+                </div>
+                <div class="post-img-preview ${formValues.image ? '' : 'hidden'}" id="post-img-preview">
+                  <img src="${escapeHtml(formValues.image || '')}" id="post-img-thumb" alt="">
+                  <button type="button" class="btn btn-sm" id="clear-post-img">Remove</button>
+                </div>
+              </div>
+
+              <div class="field">
+                <label for="post-time">Timestamp Label</label>
+                <input type="text" id="post-time" placeholder="e.g. now, 6h, 2d, Dec 12" value="${escapeHtml(formValues.time)}">
+              </div>
+            </div>
+
+            <div class="form-grid-4">
+              <div class="field no-mb">
+                <label class="icon-label" for="post-replies">${X_ICONS.reply} Replies</label>
+                <input type="text" id="post-replies" value="${escapeHtml(formValues.replies)}">
+              </div>
+              <div class="field no-mb">
+                <label class="icon-label" for="post-reposts">${X_ICONS.repost} Reposts</label>
+                <input type="text" id="post-reposts" value="${escapeHtml(formValues.reposts)}">
+              </div>
+              <div class="field no-mb">
+                <label class="icon-label" for="post-likes">${X_ICONS.like} Likes</label>
+                <input type="text" id="post-likes" value="${escapeHtml(formValues.likes)}">
+              </div>
+              <div class="field no-mb">
+                <label class="icon-label" for="post-views">${X_ICONS.views} Views</label>
+                <input type="text" id="post-views" value="${escapeHtml(formValues.views)}">
+              </div>
+            </div>
+
+            <div class="checkbox-row" style="margin-top:14px;">
+              <label class="checkbox-label">
+                <input type="checkbox" id="post-pinned" ${formValues.pinned ? 'checked' : ''}>
+                Pin this post to top of profile
+              </label>
+            </div>
+
+            <div class="form-footer">
+              <button type="submit" class="btn btn-primary">${editingPost ? 'Save Post Changes' : 'Publish Post'}</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="card">
+          <div class="form-title">
+            <span>Posts (${profile.posts.length})</span>
+          </div>
+          <div class="posts-list" id="posts-list">
+            ${postsHtml}
+          </div>
+        </div>
+      `;
+    }
+
+    function bindPostsManager(profile) {
+      const form = document.getElementById('post-form');
+      if (!form) return;
+
+      const imgInput = document.getElementById('post-image');
+      const imgPreview = document.getElementById('post-img-preview');
+      const imgThumb = document.getElementById('post-img-thumb');
+
+      const syncImgPreview = () => {
+        const val = imgInput.value.trim();
+        if (val) {
+          imgThumb.src = val;
+          imgPreview.classList.remove('hidden');
+        } else {
+          imgThumb.src = '';
+          imgPreview.classList.add('hidden');
+        }
+      };
+
+      imgInput.addEventListener('input', syncImgPreview);
+
+      document.getElementById('upload-post-img-btn').addEventListener('click', () => {
+        pickAndUploadImage(url => {
+          imgInput.value = url;
+          syncImgPreview();
+        });
+      });
+
+      document.getElementById('clear-post-img').addEventListener('click', () => {
+        imgInput.value = '';
+        syncImgPreview();
+      });
+
+      const cancelEditBtn = document.getElementById('cancel-edit-post');
+      if (cancelEditBtn) {
+        cancelEditBtn.addEventListener('click', () => {
+          state.editingPostId = null;
+          renderWorkspace();
+        });
+      }
+
+      form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const payload = {
+          text: document.getElementById('post-text').value.trim(),
+          image: imgInput.value.trim(),
+          time: document.getElementById('post-time').value.trim() || 'now',
+          replies: document.getElementById('post-replies').value.trim() || '0',
+          reposts: document.getElementById('post-reposts').value.trim() || '0',
+          likes: document.getElementById('post-likes').value.trim() || '0',
+          views: document.getElementById('post-views').value.trim() || '0',
+          pinned: document.getElementById('post-pinned').checked,
+        };
+
+        if (!payload.text && !payload.image) {
+          showToast('Enter post text or add an image.', true);
+          return;
+        }
+
+        try {
+          if (state.editingPostId) {
+            await api(`/api/profiles/${encodeURIComponent(profile.id)}/posts/${encodeURIComponent(state.editingPostId)}`, {
+              method: 'PUT',
+              body: JSON.stringify(payload),
+            });
+            state.editingPostId = null;
+            await loadProfiles(true);
+            showToast('Post updated');
+          } else {
+            await api(`/api/profiles/${encodeURIComponent(profile.id)}/posts`, {
+              method: 'POST',
+              body: JSON.stringify(payload),
+            });
+            await loadProfiles(true);
+            showToast('Post published');
+          }
+        } catch (err) {
+          showToast(err.message, true);
+        }
+      });
+
+      document.querySelectorAll('.post-card').forEach(card => {
+        const postId = card.dataset.postId;
+        const post = profile.posts.find(p => p.id === postId);
+        if (!post) return;
+
+        card.querySelectorAll('[data-action]').forEach(btn => {
+          btn.addEventListener('click', async () => {
+            const action = btn.dataset.action;
+            try {
+              if (action === 'edit') {
+                state.editingPostId = postId;
+                renderWorkspace();
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              } else if (action === 'pin') {
+                await api(`/api/profiles/${encodeURIComponent(profile.id)}/posts/${encodeURIComponent(postId)}`, {
+                  method: 'PUT',
+                  body: JSON.stringify({ pinned: !post.pinned }),
+                });
+                await loadProfiles(true);
+                showToast(post.pinned ? 'Post unpinned' : 'Post pinned');
+              } else if (action === 'up' || action === 'down') {
+                const ids = profile.posts.map(p => p.id);
+                const i = ids.indexOf(postId);
+                const swapWith = action === 'up' ? i - 1 : i + 1;
+                if (swapWith < 0 || swapWith >= ids.length) return;
+                [ids[i], ids[swapWith]] = [ids[swapWith], ids[i]];
+                await api(`/api/profiles/${encodeURIComponent(profile.id)}/posts/reorder`, {
+                  method: 'POST',
+                  body: JSON.stringify({ postIds: ids }),
+                });
+                await loadProfiles(true);
+              } else if (action === 'delete') {
+                if (!confirm('Delete this post?')) return;
+                await api(`/api/profiles/${encodeURIComponent(profile.id)}/posts/${encodeURIComponent(postId)}`, {
+                  method: 'DELETE',
+                });
+                if (state.editingPostId === postId) state.editingPostId = null;
+                await loadProfiles(true);
+                showToast('Post deleted');
+              }
+            } catch (err) {
+              showToast(err.message, true);
+            }
+          });
+        });
+      });
+    }
+
+    function renderWorkspace() {
+      if (state.creatingNew || state.profiles.length === 0) {
+        workspaceEl.innerHTML = renderProfileForm(null, true);
+        bindProfileForm(null, true);
+        return;
+      }
+
+      const profile = getSelectedProfile();
+      if (!profile) {
+        workspaceEl.innerHTML = `<div class="empty-box">Select a profile from the left sidebar or create a new one.</div>`;
+        return;
+      }
+
+      const isDefault = profile.id === state.defaultProfileId;
+      const profilePath = `/@${encodeURIComponent(profile.handle)}`;
+      const fullProfileUrl = `${window.location.origin}${profilePath}`;
+      const avatarHtml = profile.avatar
+        ? `<img src="${escapeHtml(profile.avatar)}" alt="">`
+        : escapeHtml((profile.name || '?').charAt(0).toUpperCase());
+      const badgeHtml = verifiedBadgeHtml(profile, true);
+
+      workspaceEl.innerHTML = `
+        <div class="workspace-header">
+          <div class="workspace-identity">
+            <div class="mini-avatar" style="width:52px;height:52px;">${avatarHtml}</div>
+            <div>
+              <h1>${escapeHtml(profile.name)} ${badgeHtml}</h1>
+              <div class="sub">${escapeHtml(profile.username)} · <a href="${profilePath}" target="_blank" style="color:var(--blue);">${escapeHtml(profilePath)}</a></div>
+            </div>
+          </div>
+          <div class="workspace-actions">
+            <a href="${profilePath}" target="_blank" class="btn btn-light btn-sm">Open Profile ↗</a>
+            <button class="btn btn-sm" id="copy-link-btn">Copy Link</button>
+            ${isDefault ? '<span class="pill" style="padding:6px 12px;font-size:12px;">Default Profile</span>' : '<button class="btn btn-sm" id="set-default-btn">Set as Default</button>'}
+            <button class="btn btn-sm btn-danger" id="delete-profile-btn">Delete</button>
+          </div>
+        </div>
+
+        <div class="subtabs">
+          <button class="subtab ${state.activeTab === 'posts' ? 'active' : ''}" data-tab="posts">Posts (${profile.posts.length})</button>
+          <button class="subtab ${state.activeTab === 'settings' ? 'active' : ''}" data-tab="settings">Profile Settings</button>
+        </div>
+
+        ${state.activeTab === 'posts' ? renderPostsManager(profile) : renderProfileForm(profile, false)}
+      `;
+
+      document.getElementById('copy-link-btn').addEventListener('click', async () => {
+        try {
+          await navigator.clipboard.writeText(fullProfileUrl);
+          showToast('Copied ' + profilePath);
+        } catch {
+          showToast(fullProfileUrl);
+        }
+      });
+
+      const setDefaultBtn = document.getElementById('set-default-btn');
+      if (setDefaultBtn) {
+        setDefaultBtn.addEventListener('click', async () => {
+          try {
+            await api(`/api/profiles/${encodeURIComponent(profile.id)}/default`, { method: 'POST' });
+            await loadProfiles(true);
+            showToast(`${profile.username} is now the default profile`);
+          } catch (err) {
+            showToast(err.message, true);
+          }
+        });
+      }
+
+      document.getElementById('delete-profile-btn').addEventListener('click', async () => {
+        if (!confirm(`Delete profile ${profile.username} and all its posts?`)) return;
+        try {
+          await api(`/api/profiles/${encodeURIComponent(profile.id)}`, { method: 'DELETE' });
+          state.editingPostId = null;
+          await loadProfiles(false);
+          showToast(`Deleted ${profile.username}`);
+        } catch (err) {
+          showToast(err.message, true);
+        }
+      });
+
+      workspaceEl.querySelectorAll('.subtab').forEach(tab => {
+        tab.addEventListener('click', () => {
+          state.activeTab = tab.dataset.tab;
+          state.editingPostId = null;
+          renderWorkspace();
+        });
+      });
+
+      if (state.activeTab === 'posts') {
+        bindPostsManager(profile);
+      } else {
+        bindProfileForm(profile, false);
+      }
+    }
+
+    function renderAll() {
+      renderSidebar();
+      renderWorkspace();
+    }
+
+    newProfileBtn.addEventListener('click', () => {
+      state.creatingNew = true;
+      state.editingPostId = null;
+      renderAll();
+    });
+
+    profileSearchEl.addEventListener('input', () => {
+      state.searchQuery = profileSearchEl.value;
+      renderSidebar();
+    });
+
+    loadProfiles(false);
+  </script>
+</body>
+</html>
