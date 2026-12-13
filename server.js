@@ -62,9 +62,15 @@ app.get('/healthz', asyncHandler(async (_req, res) => {
   res.json(health);
 }));
 
-// Disable caching for API responses & protect write endpoints when ADMIN_PASSWORD is set
+// Disable caching for API responses & protect admin/write endpoints when ADMIN_PASSWORD is set
 app.use('/api', (req, res, next) => {
   res.setHeader('Cache-Control', 'no-store');
+  if (req.path.startsWith('/chat/')) {
+    return next();
+  }
+  if (req.path.startsWith('/admin/')) {
+    return requireAdminAuth(req, res, next);
+  }
   if (req.method !== 'GET' && req.method !== 'HEAD' && req.method !== 'OPTIONS') {
     return requireAdminAuth(req, res, next);
   }
@@ -116,13 +122,15 @@ app.post('/api/upload', (req, res) => {
 
 // --- Profiles API ---
 
-app.get(['/api/profiles', '/api/data'], asyncHandler(async (_req, res) => {
-  const data = await db.getAllData();
+app.get(['/api/profiles', '/api/data'], asyncHandler(async (req, res) => {
+  const platform = req.query.platform ? String(req.query.platform) : null;
+  const data = await db.getAllData(platform);
   res.json(data);
 }));
 
 app.get('/api/profiles/:identifier', asyncHandler(async (req, res) => {
-  const result = await db.getProfile(req.params.identifier);
+  const platform = req.query.platform ? String(req.query.platform) : 'x';
+  const result = await db.getProfile(req.params.identifier, platform);
   if (!result) {
     return res.status(404).json({ error: 'Profile not found.' });
   }
@@ -171,18 +179,80 @@ app.delete('/api/profiles/:id/posts/:postId', asyncHandler(async (req, res) => {
   res.json(result);
 }));
 
+// --- Public Visitor Chat API ---
+
+app.post('/api/chat/session', asyncHandler(async (req, res) => {
+  const body = req.body || {};
+  const result = await db.getOrCreateConversation({
+    profileId: body.profileId,
+    identifier: body.identifier || body.username,
+    platform: body.platform || 'x',
+    visitorId: body.visitorId,
+    visitorName: body.visitorName,
+  });
+  res.json(result);
+}));
+
+app.get('/api/chat/session/:conversationId', asyncHandler(async (req, res) => {
+  const visitorId = req.query.visitorId ? String(req.query.visitorId) : '';
+  const result = await db.getVisitorConversation(req.params.conversationId, visitorId);
+  res.json(result);
+}));
+
+app.post('/api/chat/session/:conversationId/messages', asyncHandler(async (req, res) => {
+  const body = req.body || {};
+  const result = await db.sendVisitorMessage(req.params.conversationId, body.visitorId, body);
+  res.status(201).json(result);
+}));
+
+// --- Admin Inbox & Reply API ---
+
+app.get('/api/admin/conversations', asyncHandler(async (req, res) => {
+  const profileId = req.query.profileId ? String(req.query.profileId) : null;
+  const result = await db.listConversations(profileId);
+  res.json(result);
+}));
+
+app.get('/api/admin/conversations/:conversationId', asyncHandler(async (req, res) => {
+  const result = await db.getAdminConversation(req.params.conversationId);
+  res.json(result);
+}));
+
+app.post('/api/admin/conversations/:conversationId/messages', asyncHandler(async (req, res) => {
+  const result = await db.sendAdminMessage(req.params.conversationId, req.body || {});
+  res.status(201).json(result);
+}));
+
+app.delete('/api/admin/conversations/:conversationId', asyncHandler(async (req, res) => {
+  const result = await db.deleteConversation(req.params.conversationId);
+  res.json(result);
+}));
+
+app.delete('/api/admin/messages/:messageId', asyncHandler(async (req, res) => {
+  const result = await db.deleteMessage(req.params.messageId);
+  res.json(result);
+}));
+
 // --- Frontend Page Routes ---
 
-app.get(['/', '/x2.html'], (_req, res) => {
+app.get(['/chat', '/chat.html', '/messages/:platform/:username', '/x/@:username/chat', '/ig/@:username/chat', '/tt/@:username/chat'], (_req, res) => {
+  res.sendFile(path.join(ROOT_DIR, 'chat.html'));
+});
+
+app.get(['/', '/x2.html', '/x', '/@:username', '/u/:username', '/x/@:username', '/x/:username'], (_req, res) => {
   res.sendFile(path.join(ROOT_DIR, 'x2.html'));
+});
+
+app.get(['/instagram', '/instagram.html', '/ig', '/ig/@:username', '/ig/:username', '/instagram/@:username', '/instagram/:username'], (_req, res) => {
+  res.sendFile(path.join(ROOT_DIR, 'instagram.html'));
+});
+
+app.get(['/tiktok', '/tiktok.html', '/tt', '/tt/@:username', '/tt/:username', '/tiktok/@:username', '/tiktok/:username'], (_req, res) => {
+  res.sendFile(path.join(ROOT_DIR, 'tiktok.html'));
 });
 
 app.get(['/admin', '/admin/', '/admin.html'], requireAdminAuth, (_req, res) => {
   res.sendFile(path.join(ROOT_DIR, 'admin.html'));
-});
-
-app.get(['/@:username', '/u/:username'], (_req, res) => {
-  res.sendFile(path.join(ROOT_DIR, 'x2.html'));
 });
 
 // Error handler
@@ -197,11 +267,13 @@ app.use((err, _req, res, _next) => {
 async function start() {
   await db.init();
   app.listen(PORT, HOST, () => {
-    console.log(`X Profile Studio running at http://${HOST}:${PORT}`);
-    console.log(`  Profile view: http://localhost:${PORT}/x2.html`);
-    console.log(`  Admin panel : http://localhost:${PORT}/admin`);
-    console.log(`  Storage     : ${db.storageType === 'postgres' ? 'Neon PostgreSQL (DATABASE_URL)' : 'Local JSON (profiles.json)'}`);
-    console.log(`  Admin auth  : ${ADMIN_PASSWORD ? 'ENABLED' : 'disabled (set ADMIN_PASSWORD to enable)'}`);
+    console.log(`Social Profile Studio running at http://${HOST}:${PORT}`);
+    console.log(`  X profile         : http://localhost:${PORT}/x2.html`);
+    console.log(`  Instagram profile : http://localhost:${PORT}/instagram`);
+    console.log(`  TikTok profile    : http://localhost:${PORT}/tiktok`);
+    console.log(`  Admin panel       : http://localhost:${PORT}/admin`);
+    console.log(`  Storage           : ${db.storageType === 'postgres' ? 'Neon PostgreSQL (DATABASE_URL)' : 'Local JSON (profiles.json)'}`);
+    console.log(`  Admin auth        : ${ADMIN_PASSWORD ? 'ENABLED' : 'disabled (set ADMIN_PASSWORD to enable)'}`);
   });
 }
 

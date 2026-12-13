@@ -1,0 +1,968 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TikTok</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    :root {
+      --bg: #121212;
+      --surface: #1e1e1e;
+      --btn-gray: #2f2f2f;
+      --btn-gray-hover: #3b3b3b;
+      --text: #ffffff;
+      --text-secondary: rgba(255, 255, 255, 0.65);
+      --border: rgba(255, 255, 255, 0.12);
+      --pink: #fe2c55;
+      --pink-hover: #e5264c;
+      --cyan: #20d5ec;
+      --amber: #face15;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.35;
+      max-width: 600px;
+      margin: 0 auto;
+      min-height: 100vh;
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    /* Sticky Topbar */
+    .tt-topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: rgba(18, 18, 18, 0.94);
+      backdrop-filter: blur(10px);
+      display: grid;
+      grid-template-columns: 44px 1fr 44px;
+      align-items: center;
+      padding: 12px 12px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .tt-icon-btn {
+      background: transparent;
+      border: none;
+      color: var(--text);
+      width: 36px;
+      height: 36px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .tt-icon-btn svg {
+      width: 22px;
+      height: 22px;
+      display: block;
+    }
+
+    .tt-top-title {
+      text-align: center;
+      font-size: 17px;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Centered Profile Header */
+    .tt-profile {
+      padding: 20px 18px 16px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+    }
+
+    .tt-avatar {
+      width: 96px;
+      height: 96px;
+      border-radius: 50%;
+      background: #2a2a2a;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 36px;
+      font-weight: 800;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+    }
+
+    .tt-avatar img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .tt-handle-row {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      margin-top: 12px;
+      font-size: 17px;
+      font-weight: 700;
+    }
+
+    .tt-verified {
+      display: inline-flex;
+      align-items: center;
+      flex-shrink: 0;
+    }
+
+    .tt-verified svg {
+      width: 17px;
+      height: 17px;
+      display: block;
+    }
+
+    .tt-stats {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0;
+      margin-top: 16px;
+    }
+
+    .tt-stat {
+      padding: 0 18px;
+      position: relative;
+    }
+
+    .tt-stat + .tt-stat::before {
+      content: '';
+      position: absolute;
+      left: 0;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 1px;
+      height: 16px;
+      background: rgba(255, 255, 255, 0.16);
+    }
+
+    .tt-stat strong {
+      display: block;
+      font-size: 17px;
+      font-weight: 700;
+    }
+
+    .tt-stat span {
+      display: block;
+      font-size: 13px;
+      color: var(--text-secondary);
+      margin-top: 1px;
+    }
+
+    .tt-actions {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      margin-top: 16px;
+      width: 100%;
+      max-width: 300px;
+    }
+
+    .tt-btn {
+      flex: 1;
+      height: 42px;
+      border: none;
+      border-radius: 6px;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      color: #fff;
+      background: var(--btn-gray);
+      transition: background 0.15s;
+    }
+
+    .tt-btn:hover {
+      background: var(--btn-gray-hover);
+    }
+
+    .tt-btn-primary {
+      background: var(--pink);
+    }
+
+    .tt-btn-primary:hover {
+      background: var(--pink-hover);
+    }
+
+    .tt-btn-square {
+      flex: 0 0 42px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .tt-btn-square svg {
+      width: 18px;
+      height: 18px;
+      fill: currentColor;
+    }
+
+    .tt-bio {
+      margin-top: 14px;
+      font-size: 14px;
+      white-space: pre-wrap;
+      word-wrap: break-word;
+      max-width: 420px;
+    }
+
+    .tt-bio:empty {
+      display: none;
+    }
+
+    .tt-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      margin-top: 8px;
+      font-size: 14px;
+      font-weight: 600;
+      color: #fff;
+    }
+
+    .tt-link:hover {
+      text-decoration: underline;
+    }
+
+    .tt-link svg {
+      width: 14px;
+      height: 14px;
+      fill: currentColor;
+    }
+
+    /* Tabs */
+    .tt-tabs {
+      display: flex;
+      border-top: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+      margin-top: 6px;
+    }
+
+    .tt-tab {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 12px 0;
+      color: rgba(255, 255, 255, 0.45);
+      cursor: pointer;
+      position: relative;
+      user-select: none;
+    }
+
+    .tt-tab svg {
+      width: 22px;
+      height: 22px;
+      display: block;
+    }
+
+    .tt-tab.active {
+      color: #fff;
+    }
+
+    .tt-tab.active::after {
+      content: '';
+      position: absolute;
+      bottom: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 44px;
+      height: 2px;
+      background: #fff;
+    }
+
+    /* 3-Column Vertical Video Grid */
+    .tt-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 2px;
+      padding-bottom: 40px;
+    }
+
+    .tt-tile {
+      position: relative;
+      aspect-ratio: 3 / 4;
+      background: #1d1d1d;
+      overflow: hidden;
+      cursor: pointer;
+    }
+
+    .tt-tile img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      transition: transform 0.2s;
+    }
+
+    .tt-tile:hover img {
+      transform: scale(1.03);
+    }
+
+    .tt-tile-fallback {
+      width: 100%;
+      height: 100%;
+      padding: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      font-size: 13px;
+      color: rgba(255, 255, 255, 0.8);
+      background: linear-gradient(155deg, #242424, #0e0e0e);
+    }
+
+    .tt-pinned-pill {
+      position: absolute;
+      top: 6px;
+      left: 6px;
+      background: var(--pink);
+      color: #fff;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 4px;
+      pointer-events: none;
+    }
+
+    .tt-views-overlay {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      padding: 18px 8px 6px;
+      background: linear-gradient(to top, rgba(0, 0, 0, 0.72), transparent);
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      color: #fff;
+      font-size: 13px;
+      font-weight: 600;
+      pointer-events: none;
+    }
+
+    .tt-views-overlay svg {
+      width: 16px;
+      height: 16px;
+      display: block;
+    }
+
+    .empty-state {
+      padding: 56px 24px;
+      text-align: center;
+      color: var(--text-secondary);
+      font-size: 14px;
+    }
+
+    .not-found {
+      padding: 72px 24px;
+      text-align: center;
+    }
+
+    .not-found h2 {
+      font-size: 22px;
+      margin-bottom: 8px;
+    }
+
+    .not-found p {
+      color: var(--text-secondary);
+      font-size: 14px;
+      margin-bottom: 20px;
+    }
+
+    /* Video Viewer Modal */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.86);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 900;
+      padding: 16px;
+    }
+
+    .modal-overlay.show {
+      display: flex;
+    }
+
+    .tt-player-modal {
+      position: relative;
+      width: 100%;
+      max-width: 400px;
+      aspect-ratio: 9 / 16;
+      max-height: 88vh;
+      background: #000;
+      border-radius: 14px;
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .tt-player-modal img,
+    .tt-player-modal video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .tt-modal-close {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      z-index: 5;
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: rgba(0, 0, 0, 0.55);
+      border: none;
+      color: #fff;
+      font-size: 16px;
+      cursor: pointer;
+    }
+
+    .tt-modal-rail {
+      position: absolute;
+      right: 10px;
+      bottom: 86px;
+      z-index: 4;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .tt-rail-avatar {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      border: 2px solid #fff;
+      overflow: hidden;
+      background: #2a2a2a;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+    }
+
+    .tt-rail-avatar img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .tt-rail-btn {
+      background: transparent;
+      border: none;
+      color: #fff;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 600;
+      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.8);
+    }
+
+    .tt-rail-btn svg {
+      width: 30px;
+      height: 30px;
+      fill: currentColor;
+      filter: drop-shadow(0 1px 4px rgba(0, 0, 0, 0.7));
+    }
+
+    .tt-rail-btn.liked {
+      color: var(--pink);
+    }
+
+    .tt-rail-btn.saved {
+      color: var(--amber);
+    }
+
+    .tt-modal-caption {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      padding: 40px 66px 16px 14px;
+      background: linear-gradient(to top, rgba(0, 0, 0, 0.82), transparent);
+      z-index: 3;
+    }
+
+    .tt-modal-handle {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-weight: 700;
+      font-size: 15px;
+      margin-bottom: 6px;
+    }
+
+    .tt-modal-text {
+      font-size: 14px;
+      white-space: pre-wrap;
+      word-wrap: break-word;
+      max-height: 90px;
+      overflow-y: auto;
+    }
+
+    .tt-modal-time {
+      margin-top: 4px;
+      font-size: 12px;
+      color: rgba(255, 255, 255, 0.7);
+    }
+
+    /* Popup */
+    .popup-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.65);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+    }
+
+    .popup-overlay.show {
+      display: flex;
+    }
+
+    .popup {
+      background: #252525;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 14px;
+      padding: 24px;
+      width: 90%;
+      max-width: 320px;
+      text-align: center;
+    }
+
+    .popup h3 {
+      font-size: 18px;
+      margin-bottom: 8px;
+    }
+
+    .popup p {
+      color: var(--text-secondary);
+      font-size: 14px;
+      margin-bottom: 20px;
+    }
+
+    .popup button {
+      background: var(--pink);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 10px 24px;
+      font-weight: 700;
+      font-size: 14px;
+      cursor: pointer;
+      width: 100%;
+    }
+  </style>
+</head>
+<body>
+  <div id="tt-shell">
+    <header class="tt-topbar">
+      <button class="tt-icon-btn" type="button" aria-label="Back" onclick="history.length > 1 ? history.back() : null">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+      </button>
+      <div class="tt-top-title" id="tt-top-name">Loading...</div>
+      <button class="tt-icon-btn" type="button" aria-label="Share" id="top-share-btn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg>
+      </button>
+    </header>
+
+    <section class="tt-profile">
+      <div class="tt-avatar" id="tt-avatar"></div>
+
+      <div class="tt-handle-row" id="tt-handle"></div>
+
+      <div class="tt-stats">
+        <div class="tt-stat"><strong id="stat-following">0</strong><span>Following</span></div>
+        <div class="tt-stat"><strong id="stat-followers">0</strong><span>Followers</span></div>
+        <div class="tt-stat"><strong id="stat-likes">0</strong><span>Likes</span></div>
+      </div>
+
+      <div class="tt-actions">
+        <button class="tt-btn tt-btn-primary" id="follow-btn" type="button">Follow</button>
+        <button class="tt-btn" id="message-btn" type="button">Message</button>
+        <button class="tt-btn tt-btn-square" type="button" aria-label="Suggested accounts">
+          <svg viewBox="0 0 24 24"><path d="M7 10l5 5 5-5z"/></svg>
+        </button>
+      </div>
+
+      <div class="tt-bio" id="tt-bio"></div>
+      <div id="tt-website-wrap"></div>
+    </section>
+
+    <div class="tt-tabs">
+      <div class="tt-tab active" data-tab="videos" title="Videos">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 4h4v4H3V4zm7 0h4v4h-4V4zm7 0h4v4h-4V4zM3 10h4v4H3v-4zm7 0h4v4h-4v-4zm7 0h4v4h-4v-4zM3 16h4v4H3v-4zm7 0h4v4h-4v-4zm7 0h4v4h-4v-4z"/></svg>
+      </div>
+      <div class="tt-tab" data-tab="reposts" title="Reposts">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M4.5 3.88l4.432 4.14-1.364 1.46L5.5 7.55V16c0 1.1.896 2 2 2H13v2H7.5c-2.209 0-4-1.79-4-4V7.55L1.432 9.48.068 8.02 4.5 3.88zM16.5 6H11V4h5.5c2.209 0 4 1.79 4 4v8.45l2.068-1.93 1.364 1.46-4.432 4.14-4.432-4.14 1.364-1.46 2.068 1.93V8c0-1.1-.896-2-2-2z"/></svg>
+      </div>
+      <div class="tt-tab" data-tab="liked" title="Liked videos">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+      </div>
+    </div>
+
+    <div id="tt-videos-container"></div>
+  </div>
+
+  <!-- Video Player Modal -->
+  <div class="modal-overlay" id="video-modal">
+    <div class="tt-player-modal" id="video-modal-card"></div>
+  </div>
+
+  <!-- Popup -->
+  <div class="popup-overlay" id="popup">
+    <div class="popup">
+      <h3 id="popup-title">Not Allowed</h3>
+      <p id="popup-message">You are not allowed to view this tab.</p>
+      <button onclick="closePopup()">OK</button>
+    </div>
+  </div>
+
+  <script>
+    const TT_ICONS = {
+      verified: '<svg viewBox="0 0 48 48" aria-label="Verified"><circle cx="24" cy="24" r="24" fill="#20D5EC"/><path fill="#FFFFFF" d="M35.4 16.2a2.4 2.4 0 0 0-3.4 0L21.5 26.7l-5.5-5.5a2.4 2.4 0 0 0-3.4 3.4l7.2 7.2a2.4 2.4 0 0 0 3.4 0l12.2-12.2a2.4 2.4 0 0 0 0-3.4Z"/></svg>',
+      playOutline: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round"><polygon points="6 4 20 12 6 20 6 4"/></svg>',
+      link: '<svg viewBox="0 0 24 24"><path d="M18.36 5.64c-1.95-1.96-5.11-1.96-7.07 0L9.88 7.05 8.46 5.64l1.42-1.42c2.73-2.73 7.16-2.73 9.9 0 2.73 2.74 2.73 7.17 0 9.9l-1.42 1.42-1.41-1.42 1.41-1.41c1.96-1.96 1.96-5.12 0-7.07zm-2.12 3.53l-7.07 7.07-1.41-1.41 7.07-7.07 1.41 1.41zm-12.02.71l1.42-1.42 1.41 1.42-1.41 1.41c-1.96 1.96-1.96 5.12 0 7.07 1.95 1.96 5.11 1.96 7.07 0l1.41-1.41 1.42 1.41-1.42 1.42c-2.73 2.73-7.16 2.73-9.9 0-2.73-2.74-2.73-7.17 0-9.9z"/></svg>',
+      heart: '<svg viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>',
+      comment: '<svg viewBox="0 0 24 24"><path d="M20 2H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h4l4 4 4-4h4c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2z"/></svg>',
+      bookmark: '<svg viewBox="0 0 24 24"><path d="M17 3H7c-1.1 0-2 .9-2 2v16l7-3 7 3V5c0-1.1-.9-2-2-2z"/></svg>',
+      share: '<svg viewBox="0 0 24 24"><path d="M14 9V5l7 7-7 7v-4.1c-5 0-8.5 1.6-11 5.1 1-5 4-10 11-11z"/></svg>',
+    };
+
+    const popup = document.getElementById('popup');
+    const popupTitle = document.getElementById('popup-title');
+    const popupMessage = document.getElementById('popup-message');
+    const videoModal = document.getElementById('video-modal');
+    const videoModalCard = document.getElementById('video-modal-card');
+    const followBtn = document.getElementById('follow-btn');
+
+    function showPopup(title, message) {
+      popupTitle.textContent = title || 'Not Allowed';
+      popupMessage.textContent = message || 'You are not allowed to view this tab.';
+      popup.classList.add('show');
+    }
+
+    function closePopup() {
+      popup.classList.remove('show');
+    }
+
+    popup.addEventListener('click', (e) => {
+      if (e.target === popup) closePopup();
+    });
+
+    videoModal.addEventListener('click', (e) => {
+      if (e.target === videoModal) {
+        videoModal.classList.remove('show');
+        videoModalCard.innerHTML = '';
+      }
+    });
+
+    document.querySelectorAll('.tt-tab').forEach(tab => {
+      tab.addEventListener('click', () => {
+        if (tab.dataset.tab === 'videos') {
+          document.querySelectorAll('.tt-tab').forEach(t => t.classList.remove('active'));
+          tab.classList.add('active');
+        } else {
+          showPopup('Not Allowed', 'You are not allowed to view this tab.');
+        }
+      });
+    });
+
+    followBtn.addEventListener('click', () => {
+      const following = !followBtn.classList.toggle('tt-btn-primary');
+      followBtn.textContent = following ? 'Following' : 'Follow';
+    });
+
+    let loadedProfile = null;
+
+    document.getElementById('message-btn').addEventListener('click', () => {
+      if (loadedProfile && loadedProfile.handle) {
+        window.location.href = `/tt/@${encodeURIComponent(loadedProfile.handle)}/chat`;
+      }
+    });
+
+    function getRequestedIdentifier() {
+      const params = new URLSearchParams(window.location.search);
+      const q = params.get('u') || params.get('user') || params.get('profile');
+      if (q && q.trim()) return q.trim();
+
+      const m = window.location.pathname.match(/^\/(?:tt|tiktok)\/@?([^/]+)\/?$/i);
+      if (m) return decodeURIComponent(m[1]);
+
+      return 'default';
+    }
+
+    function setAvatar(el, profile) {
+      el.innerHTML = '';
+      if (profile.avatar) {
+        const img = document.createElement('img');
+        img.src = profile.avatar;
+        img.referrerPolicy = 'no-referrer';
+        img.alt = profile.name;
+        img.onerror = () => {
+          el.textContent = (profile.name || '?').charAt(0).toUpperCase();
+        };
+        el.appendChild(img);
+      } else {
+        el.textContent = (profile.name || '?').charAt(0).toUpperCase();
+      }
+    }
+
+    function openVideoModal(profile, post) {
+      videoModalCard.innerHTML = '';
+
+      if (post.videoUrl) {
+        const vid = document.createElement('video');
+        vid.src = post.videoUrl;
+        if (post.image) vid.poster = post.image;
+        vid.controls = true;
+        vid.autoplay = true;
+        vid.loop = true;
+        vid.playsInline = true;
+        videoModalCard.appendChild(vid);
+      } else if (post.image) {
+        const img = document.createElement('img');
+        img.src = post.image;
+        img.referrerPolicy = 'no-referrer';
+        img.alt = post.text || 'TikTok video';
+        videoModalCard.appendChild(img);
+      } else {
+        const fb = document.createElement('div');
+        fb.className = 'tt-tile-fallback';
+        fb.style.fontSize = '16px';
+        fb.textContent = post.text || 'Video';
+        videoModalCard.appendChild(fb);
+      }
+
+      const closeBtn = document.createElement('button');
+      closeBtn.type = 'button';
+      closeBtn.className = 'tt-modal-close';
+      closeBtn.textContent = '✕';
+      closeBtn.onclick = () => {
+        videoModal.classList.remove('show');
+        videoModalCard.innerHTML = '';
+      };
+      videoModalCard.appendChild(closeBtn);
+
+      // Right action rail
+      const rail = document.createElement('div');
+      rail.className = 'tt-modal-rail';
+
+      const av = document.createElement('div');
+      av.className = 'tt-rail-avatar';
+      setAvatar(av, profile);
+      rail.appendChild(av);
+
+      const likeBtn = document.createElement('button');
+      likeBtn.type = 'button';
+      likeBtn.className = 'tt-rail-btn';
+      likeBtn.innerHTML = `${TT_ICONS.heart}<span>${String(post.likes || '0').replace(/</g, '&lt;')}</span>`;
+      likeBtn.onclick = () => likeBtn.classList.toggle('liked');
+      rail.appendChild(likeBtn);
+
+      const commBtn = document.createElement('button');
+      commBtn.type = 'button';
+      commBtn.className = 'tt-rail-btn';
+      commBtn.innerHTML = `${TT_ICONS.comment}<span>${String(post.replies || '0').replace(/</g, '&lt;')}</span>`;
+      rail.appendChild(commBtn);
+
+      const saveBtn = document.createElement('button');
+      saveBtn.type = 'button';
+      saveBtn.className = 'tt-rail-btn';
+      saveBtn.innerHTML = `${TT_ICONS.bookmark}<span>Save</span>`;
+      saveBtn.onclick = () => saveBtn.classList.toggle('saved');
+      rail.appendChild(saveBtn);
+
+      const shareBtn = document.createElement('button');
+      shareBtn.type = 'button';
+      shareBtn.className = 'tt-rail-btn';
+      shareBtn.innerHTML = `${TT_ICONS.share}<span>${String(post.reposts || '0').replace(/</g, '&lt;')}</span>`;
+      rail.appendChild(shareBtn);
+
+      videoModalCard.appendChild(rail);
+
+      // Bottom caption overlay
+      const cap = document.createElement('div');
+      cap.className = 'tt-modal-caption';
+
+      const hRow = document.createElement('div');
+      hRow.className = 'tt-modal-handle';
+      hRow.appendChild(document.createTextNode(profile.username));
+      if (profile.verified) {
+        const b = document.createElement('span');
+        b.className = 'tt-verified';
+        b.innerHTML = TT_ICONS.verified;
+        hRow.appendChild(b);
+      }
+      cap.appendChild(hRow);
+
+      if (post.text) {
+        const txt = document.createElement('div');
+        txt.className = 'tt-modal-text';
+        txt.textContent = post.text;
+        cap.appendChild(txt);
+      }
+
+      const tm = document.createElement('div');
+      tm.className = 'tt-modal-time';
+      tm.textContent = `${post.views || '0'} views · ${post.time || 'now'}`;
+      cap.appendChild(tm);
+
+      videoModalCard.appendChild(cap);
+      videoModal.classList.add('show');
+    }
+
+    function renderProfile(profile) {
+      loadedProfile = profile;
+      document.title = `${profile.name} (${profile.username}) | TikTok`;
+
+      document.getElementById('tt-top-name').textContent = profile.name || profile.handle;
+      setAvatar(document.getElementById('tt-avatar'), profile);
+
+      const handleEl = document.getElementById('tt-handle');
+      handleEl.innerHTML = '';
+      handleEl.appendChild(document.createTextNode(profile.username));
+      if (profile.verified) {
+        const badge = document.createElement('span');
+        badge.className = 'tt-verified';
+        badge.innerHTML = TT_ICONS.verified;
+        handleEl.appendChild(badge);
+      }
+
+      document.getElementById('stat-following').textContent = profile.following || '0';
+      document.getElementById('stat-followers').textContent = profile.followers || '0';
+      document.getElementById('stat-likes').textContent = profile.likesCount || '0';
+
+      document.getElementById('tt-bio').textContent = profile.bio || '';
+
+      const webWrap = document.getElementById('tt-website-wrap');
+      webWrap.innerHTML = '';
+      if (profile.website) {
+        const a = document.createElement('a');
+        a.className = 'tt-link';
+        a.href = /^https?:\/\//i.test(profile.website) ? profile.website : 'https://' + profile.website;
+        a.target = '_blank';
+        a.rel = 'noopener noreferrer';
+        a.innerHTML = TT_ICONS.link;
+        a.appendChild(document.createTextNode(profile.website.replace(/^https?:\/\//i, '')));
+        webWrap.appendChild(a);
+      }
+
+      const container = document.getElementById('tt-videos-container');
+      container.innerHTML = '';
+      const posts = [...(profile.posts || [])].sort(
+        (a, b) => Number(Boolean(b.pinned)) - Number(Boolean(a.pinned))
+      );
+
+      if (posts.length === 0) {
+        const empty = document.createElement('div');
+        empty.className = 'empty-state';
+        empty.textContent = 'No videos yet';
+        container.appendChild(empty);
+        return;
+      }
+
+      const grid = document.createElement('div');
+      grid.className = 'tt-grid';
+
+      posts.forEach(post => {
+        const tile = document.createElement('div');
+        tile.className = 'tt-tile';
+
+        if (post.image) {
+          const img = document.createElement('img');
+          img.src = post.image;
+          img.referrerPolicy = 'no-referrer';
+          img.alt = post.text || 'Video thumbnail';
+          tile.appendChild(img);
+        } else {
+          const fb = document.createElement('div');
+          fb.className = 'tt-tile-fallback';
+          fb.textContent = post.text || 'Video';
+          tile.appendChild(fb);
+        }
+
+        if (post.pinned) {
+          const pin = document.createElement('div');
+          pin.className = 'tt-pinned-pill';
+          pin.textContent = 'Pinned';
+          tile.appendChild(pin);
+        }
+
+        const views = document.createElement('div');
+        views.className = 'tt-views-overlay';
+        views.innerHTML = TT_ICONS.playOutline;
+        const vSpan = document.createElement('span');
+        vSpan.textContent = post.views || '0';
+        views.appendChild(vSpan);
+        tile.appendChild(views);
+
+        tile.addEventListener('click', () => openVideoModal(profile, post));
+        grid.appendChild(tile);
+      });
+
+      container.appendChild(grid);
+    }
+
+    function renderNotFound(identifier) {
+      document.title = 'Couldn’t find this account | TikTok';
+      document.getElementById('tt-shell').innerHTML = `
+        <div class="not-found">
+          <h2>Couldn’t find this account</h2>
+          <p>No TikTok profile found for "${String(identifier).replace(/</g, '&lt;')}". Create one in the Admin Panel.</p>
+          <a class="tt-btn tt-btn-primary" style="display:inline-flex;align-items:center;padding:0 24px;" href="/admin">Open Admin Panel</a>
+        </div>
+      `;
+    }
+
+    async function loadProfile() {
+      const identifier = getRequestedIdentifier();
+      try {
+        const res = await fetch(`/api/profiles/${encodeURIComponent(identifier)}?platform=tiktok`);
+        if (!res.ok) {
+          renderNotFound(identifier);
+          return;
+        }
+        const data = await res.json();
+        renderProfile(data.profile);
+      } catch (err) {
+        console.error(err);
+        renderNotFound(identifier);
+      }
+    }
+
+    loadProfile();
+  </script>
+</body>
+</html>

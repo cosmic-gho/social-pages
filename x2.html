@@ -644,8 +644,12 @@
       followBtn.textContent = following ? 'Following' : 'Follow';
     });
 
+    let loadedProfile = null;
+
     messageBtn.addEventListener('click', () => {
-      showPopup('Not Allowed', 'You cannot message this account.');
+      if (loadedProfile && loadedProfile.handle) {
+        window.location.href = `/x/@${encodeURIComponent(loadedProfile.handle)}/chat`;
+      }
     });
 
     function showPopup(title, message) {
@@ -675,7 +679,7 @@
       const atMatch = path.match(/^\/@([^/]+)\/?$/);
       if (atMatch) return decodeURIComponent(atMatch[1]);
 
-      const uMatch = path.match(/^\/u\/([^/]+)\/?$/);
+      const uMatch = path.match(/^\/(?:u|x)\/@?([^/]+)\/?$/);
       if (uMatch) return decodeURIComponent(uMatch[1]);
 
       return 'default';
@@ -746,6 +750,7 @@
     }
 
     function renderProfile(profile) {
+      loadedProfile = profile;
       document.title = `${profile.name} (${profile.username}) / X`;
 
       // Cover

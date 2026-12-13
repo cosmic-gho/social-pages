@@ -1,0 +1,1037 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Instagram</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    :root {
+      --bg: #000000;
+      --surface: #121212;
+      --surface-2: #262626;
+      --btn-gray: #363636;
+      --btn-gray-hover: #2c2c2c;
+      --text: #f5f5f5;
+      --text-secondary: #a8a8a8;
+      --border: #262626;
+      --blue: #0095f6;
+      --blue-hover: #1877f2;
+      --link: #e0f1ff;
+      --red: #ff3040;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.35;
+      max-width: 600px;
+      margin: 0 auto;
+      min-height: 100vh;
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    /* Sticky Top Header */
+    .ig-topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: rgba(0, 0, 0, 0.92);
+      backdrop-filter: blur(10px);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 16px;
+      border-bottom: 1px solid #181818;
+    }
+
+    .ig-topbar-left {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      min-width: 0;
+    }
+
+    .ig-icon-btn {
+      background: transparent;
+      border: none;
+      color: var(--text);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      padding: 4px;
+    }
+
+    .ig-icon-btn svg {
+      width: 24px;
+      height: 24px;
+      display: block;
+    }
+
+    .ig-handle-title {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 19px;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .ig-verified {
+      display: inline-flex;
+      align-items: center;
+      flex-shrink: 0;
+    }
+
+    .ig-verified svg {
+      width: 17px;
+      height: 17px;
+      fill: var(--blue);
+      display: block;
+    }
+
+    .ig-topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    /* Profile Header */
+    .ig-profile {
+      padding: 16px 16px 14px;
+    }
+
+    .ig-header-row {
+      display: flex;
+      align-items: center;
+      gap: 24px;
+    }
+
+    .ig-avatar-ring {
+      width: 90px;
+      height: 90px;
+      border-radius: 50%;
+      padding: 3px;
+      background: linear-gradient(45deg, #f09433 0%, #e6683c 25%, #dc2743 50%, #cc2366 75%, #bc1888 100%);
+      flex-shrink: 0;
+    }
+
+    .ig-avatar {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      border: 3px solid #000;
+      background: #262626;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 32px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .ig-avatar img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .ig-stats {
+      flex: 1;
+      display: flex;
+      justify-content: space-around;
+      text-align: center;
+    }
+
+    .ig-stat strong {
+      display: block;
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .ig-stat span {
+      font-size: 13px;
+      color: var(--text);
+    }
+
+    .ig-bio-block {
+      margin-top: 12px;
+      font-size: 14px;
+    }
+
+    .ig-display-name {
+      font-weight: 700;
+      font-size: 14px;
+    }
+
+    .ig-category {
+      color: var(--text-secondary);
+      font-size: 14px;
+      margin-top: 1px;
+    }
+
+    .ig-bio {
+      margin-top: 3px;
+      white-space: pre-wrap;
+      word-wrap: break-word;
+      font-size: 14px;
+    }
+
+    .ig-bio:empty, .ig-category:empty {
+      display: none;
+    }
+
+    .ig-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      color: var(--link);
+      font-weight: 600;
+      font-size: 14px;
+      margin-top: 4px;
+    }
+
+    .ig-link:hover {
+      text-decoration: underline;
+    }
+
+    .ig-link svg {
+      width: 14px;
+      height: 14px;
+      fill: currentColor;
+      flex-shrink: 0;
+    }
+
+    /* Action Buttons */
+    .ig-actions {
+      display: flex;
+      gap: 7px;
+      margin-top: 16px;
+    }
+
+    .ig-btn {
+      flex: 1;
+      border: none;
+      border-radius: 8px;
+      padding: 8px 14px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      color: var(--text);
+      background: var(--btn-gray);
+      transition: background 0.15s;
+    }
+
+    .ig-btn:hover {
+      background: var(--btn-gray-hover);
+    }
+
+    .ig-btn-primary {
+      background: var(--blue);
+      color: #fff;
+    }
+
+    .ig-btn-primary:hover {
+      background: var(--blue-hover);
+    }
+
+    .ig-btn-square {
+      flex: 0 0 34px;
+      padding: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .ig-btn-square svg {
+      width: 16px;
+      height: 16px;
+      fill: currentColor;
+    }
+
+    /* Tabs */
+    .ig-tabs {
+      display: flex;
+      border-top: 1px solid var(--border);
+      margin-top: 4px;
+    }
+
+    .ig-tab {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 12px 0;
+      color: var(--text-secondary);
+      cursor: pointer;
+      position: relative;
+      user-select: none;
+    }
+
+    .ig-tab svg {
+      width: 22px;
+      height: 22px;
+      display: block;
+    }
+
+    .ig-tab.active {
+      color: var(--text);
+    }
+
+    .ig-tab.active::after {
+      content: '';
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 1.5px;
+      background: var(--text);
+    }
+
+    /* 3-Column Grid */
+    .ig-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 2px;
+      padding-bottom: 40px;
+    }
+
+    .ig-tile {
+      position: relative;
+      aspect-ratio: 4 / 5;
+      background: #141414;
+      overflow: hidden;
+      cursor: pointer;
+    }
+
+    .ig-tile img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .ig-tile-text-fallback {
+      width: 100%;
+      height: 100%;
+      padding: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      font-size: 13px;
+      color: #d4d4d4;
+      background: linear-gradient(135deg, #1b1b1b, #0d0d0d);
+      overflow: hidden;
+    }
+
+    .ig-tile-badges {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      display: flex;
+      gap: 6px;
+      color: #fff;
+      filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.75));
+      pointer-events: none;
+    }
+
+    .ig-tile-badges svg {
+      width: 18px;
+      height: 18px;
+      fill: currentColor;
+      display: block;
+    }
+
+    .ig-tile-hover {
+      position: absolute;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.42);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 18px;
+      color: #fff;
+      font-weight: 700;
+      font-size: 14px;
+      opacity: 0;
+      transition: opacity 0.15s;
+    }
+
+    .ig-tile:hover .ig-tile-hover {
+      opacity: 1;
+    }
+
+    .ig-tile-hover span {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .ig-tile-hover svg {
+      width: 18px;
+      height: 18px;
+      fill: #fff;
+    }
+
+    .empty-state {
+      padding: 56px 24px;
+      text-align: center;
+      color: var(--text-secondary);
+      font-size: 14px;
+    }
+
+    .not-found {
+      padding: 72px 24px;
+      text-align: center;
+    }
+
+    .not-found h2 {
+      font-size: 22px;
+      margin-bottom: 8px;
+    }
+
+    .not-found p {
+      color: var(--text-secondary);
+      font-size: 14px;
+      margin-bottom: 20px;
+    }
+
+    /* Post Detail Modal */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.8);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 900;
+      padding: 16px;
+    }
+
+    .modal-overlay.show {
+      display: flex;
+    }
+
+    .ig-post-modal {
+      background: #000;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      width: 100%;
+      max-width: 480px;
+      max-height: 92vh;
+      overflow-y: auto;
+    }
+
+    .ig-modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .ig-modal-author {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 14px;
+    }
+
+    .ig-modal-avatar {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      overflow: hidden;
+      background: #262626;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+    }
+
+    .ig-modal-avatar img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .ig-modal-media {
+      width: 100%;
+      background: #0a0a0a;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .ig-modal-media img,
+    .ig-modal-media video {
+      width: 100%;
+      max-height: 520px;
+      object-fit: contain;
+      display: block;
+    }
+
+    .ig-modal-body {
+      padding: 10px 14px 16px;
+    }
+
+    .ig-modal-actions {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+    }
+
+    .ig-modal-actions-left {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .ig-action-btn {
+      background: transparent;
+      border: none;
+      color: var(--text);
+      cursor: pointer;
+      padding: 2px;
+      display: inline-flex;
+      align-items: center;
+    }
+
+    .ig-action-btn svg {
+      width: 24px;
+      height: 24px;
+      display: block;
+    }
+
+    .ig-action-btn.liked {
+      color: var(--red);
+    }
+
+    .ig-modal-likes {
+      font-weight: 700;
+      font-size: 14px;
+      margin-bottom: 6px;
+    }
+
+    .ig-modal-caption {
+      font-size: 14px;
+      white-space: pre-wrap;
+      word-wrap: break-word;
+      margin-bottom: 6px;
+    }
+
+    .ig-modal-comments {
+      font-size: 13px;
+      color: var(--text-secondary);
+      margin-bottom: 4px;
+    }
+
+    .ig-modal-time {
+      font-size: 11px;
+      color: var(--text-secondary);
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+
+    /* Not Allowed Popup */
+    .popup-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.65);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+    }
+
+    .popup-overlay.show {
+      display: flex;
+    }
+
+    .popup {
+      background: #262626;
+      border: 1px solid #363636;
+      border-radius: 16px;
+      padding: 24px;
+      width: 90%;
+      max-width: 320px;
+      text-align: center;
+    }
+
+    .popup h3 {
+      font-size: 18px;
+      margin-bottom: 8px;
+    }
+
+    .popup p {
+      color: var(--text-secondary);
+      font-size: 14px;
+      margin-bottom: 20px;
+    }
+
+    .popup button {
+      background: var(--blue);
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      padding: 10px 24px;
+      font-weight: 700;
+      font-size: 14px;
+      cursor: pointer;
+      width: 100%;
+    }
+  </style>
+</head>
+<body>
+  <div id="ig-shell">
+    <header class="ig-topbar">
+      <div class="ig-topbar-left">
+        <button class="ig-icon-btn" type="button" aria-label="Back" onclick="history.length > 1 ? history.back() : null">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5"/><path d="M12 19l-7-7 7-7"/></svg>
+        </button>
+        <div class="ig-handle-title" id="top-handle">Loading...</div>
+      </div>
+      <div class="ig-topbar-right">
+        <button class="ig-icon-btn" type="button" aria-label="Notifications" id="bell-btn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+        </button>
+        <button class="ig-icon-btn" type="button" aria-label="More">
+          <svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="1.6"/><circle cx="6" cy="12" r="1.6"/><circle cx="18" cy="12" r="1.6"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <section class="ig-profile">
+      <div class="ig-header-row">
+        <div class="ig-avatar-ring">
+          <div class="ig-avatar" id="ig-avatar"></div>
+        </div>
+        <div class="ig-stats">
+          <div class="ig-stat"><strong id="stat-posts">0</strong><span>posts</span></div>
+          <div class="ig-stat"><strong id="stat-followers">0</strong><span>followers</span></div>
+          <div class="ig-stat"><strong id="stat-following">0</strong><span>following</span></div>
+        </div>
+      </div>
+
+      <div class="ig-bio-block">
+        <div class="ig-display-name" id="ig-name"></div>
+        <div class="ig-category" id="ig-category"></div>
+        <div class="ig-bio" id="ig-bio"></div>
+        <div id="ig-website-wrap"></div>
+      </div>
+
+      <div class="ig-actions">
+        <button class="ig-btn ig-btn-primary" id="follow-btn" type="button">Follow</button>
+        <button class="ig-btn" id="message-btn" type="button">Message</button>
+        <button class="ig-btn ig-btn-square" id="suggest-btn" type="button" aria-label="Similar accounts">
+          <svg viewBox="0 0 24 24"><path d="M15 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm-9-2V7H4v3H1v2h3v3h2v-3h3v-2H6zm9 4c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>
+        </button>
+      </div>
+    </section>
+
+    <div class="ig-tabs">
+      <div class="ig-tab active" data-tab="posts" title="Posts">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="18" height="18"/><line x1="9" y1="3" x2="9" y2="21"/><line x1="15" y1="3" x2="15" y2="21"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="3" y1="15" x2="21" y2="15"/></svg>
+      </div>
+      <div class="ig-tab" data-tab="reels" title="Reels">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="4"/><line x1="3" y1="8.5" x2="21" y2="8.5"/><line x1="8.5" y1="3" x2="11" y2="8.5"/><line x1="14.5" y1="3" x2="17" y2="8.5"/><polygon points="10 11.5 16 14.75 10 18 10 11.5" fill="currentColor" stroke="none"/></svg>
+      </div>
+      <div class="ig-tab" data-tab="tagged" title="Tagged">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M9 5l3-3 3 3"/><circle cx="12" cy="11.5" r="2.7"/><path d="M7.5 19a4.5 4.5 0 0 1 9 0"/></svg>
+      </div>
+    </div>
+
+    <div id="ig-posts-container"></div>
+  </div>
+
+  <!-- Post Detail Modal -->
+  <div class="modal-overlay" id="post-modal">
+    <div class="ig-post-modal" id="post-modal-card"></div>
+  </div>
+
+  <!-- Popup -->
+  <div class="popup-overlay" id="popup">
+    <div class="popup">
+      <h3 id="popup-title">Not Allowed</h3>
+      <p id="popup-message">You are not allowed to view this tab.</p>
+      <button onclick="closePopup()">OK</button>
+    </div>
+  </div>
+
+  <script>
+    const IG_ICONS = {
+      verified: '<svg viewBox="0 0 40 40" aria-label="Verified"><path d="M19.998 3.094 14.638 0l-2.972 5.15H5.432v6.354L0 14.64 3.094 20 0 25.359l5.432 3.137v5.905h5.975L14.638 40l5.36-3.094L25.358 40l3.232-5.6h6.162v-6.01L40 25.359 36.905 20 40 14.641l-5.248-3.03v-6.46h-6.419L25.358 0l-5.36 3.094Zm7.415 11.225 2.254 2.287-11.43 11.5-6.835-6.93 2.244-2.258 4.587 4.581 9.18-9.18Z" fill-rule="evenodd"></path></svg>',
+      link: '<svg viewBox="0 0 24 24"><path d="M18.36 5.64c-1.95-1.96-5.11-1.96-7.07 0L9.88 7.05 8.46 5.64l1.42-1.42c2.73-2.73 7.16-2.73 9.9 0 2.73 2.74 2.73 7.17 0 9.9l-1.42 1.42-1.41-1.42 1.41-1.41c1.96-1.96 1.96-5.12 0-7.07zm-2.12 3.53l-7.07 7.07-1.41-1.41 7.07-7.07 1.41 1.41zm-12.02.71l1.42-1.42 1.41 1.42-1.41 1.41c-1.96 1.96-1.96 5.12 0 7.07 1.95 1.96 5.11 1.96 7.07 0l1.41-1.41 1.42 1.41-1.42 1.42c-2.73 2.73-7.16 2.73-9.9 0-2.73-2.74-2.73-7.17 0-9.9z"/></svg>',
+      pin: '<svg viewBox="0 0 24 24"><path d="M16 3v2h-1v5l2 2v2h-4v7l-1 1-1-1v-7H7v-2l2-2V5H8V3h8z"/></svg>',
+      reel: '<svg viewBox="0 0 24 24"><path d="M18 3H6a3 3 0 0 0-3 3v12a3 3 0 0 0 3 3h12a3 3 0 0 0 3-3V6a3 3 0 0 0-3-3zm-8 13.5v-6l5.5 3-5.5 3z"/></svg>',
+      carousel: '<svg viewBox="0 0 24 24"><path d="M19 3H9a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2zM5 7H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-1H7a2 2 0 0 1-2-2V7z"/></svg>',
+      heartSolid: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>',
+      heartOutline: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>',
+      commentSolid: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M20.656 17.008a9.993 9.993 0 1 0-3.59 3.615L22 22Z"/></svg>',
+      commentOutline: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M20.656 17.008a9.993 9.993 0 1 0-3.59 3.615L22 22Z"/></svg>',
+      share: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><line x1="22" y1="3" x2="9.218" y2="10.083"/><polygon points="11.698 20.334 22 3.001 2 3.001 9.218 10.084 11.698 20.334"/></svg>',
+      bookmarkOutline: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><polygon points="20 21 12 13.44 4 21 4 3 20 3 20 21"/></svg>',
+      bookmarkSolid: '<svg viewBox="0 0 24 24" fill="currentColor"><polygon points="20 21 12 13.44 4 21 4 3 20 3 20 21"/></svg>',
+    };
+
+    const popup = document.getElementById('popup');
+    const popupTitle = document.getElementById('popup-title');
+    const popupMessage = document.getElementById('popup-message');
+    const postModal = document.getElementById('post-modal');
+    const postModalCard = document.getElementById('post-modal-card');
+    const followBtn = document.getElementById('follow-btn');
+
+    function showPopup(title, message) {
+      popupTitle.textContent = title || 'Not Allowed';
+      popupMessage.textContent = message || 'You are not allowed to view this tab.';
+      popup.classList.add('show');
+    }
+
+    function closePopup() {
+      popup.classList.remove('show');
+    }
+
+    popup.addEventListener('click', (e) => {
+      if (e.target === popup) closePopup();
+    });
+
+    postModal.addEventListener('click', (e) => {
+      if (e.target === postModal) {
+        postModal.classList.remove('show');
+        postModalCard.innerHTML = '';
+      }
+    });
+
+    document.querySelectorAll('.ig-tab').forEach(tab => {
+      tab.addEventListener('click', () => {
+        if (tab.dataset.tab === 'posts') {
+          document.querySelectorAll('.ig-tab').forEach(t => t.classList.remove('active'));
+          tab.classList.add('active');
+        } else {
+          showPopup('Not Allowed', 'You are not allowed to view this tab.');
+        }
+      });
+    });
+
+    followBtn.addEventListener('click', () => {
+      const following = !followBtn.classList.toggle('ig-btn-primary');
+      followBtn.textContent = following ? 'Following' : 'Follow';
+    });
+
+    let loadedProfile = null;
+
+    document.getElementById('message-btn').addEventListener('click', () => {
+      if (loadedProfile && loadedProfile.handle) {
+        window.location.href = `/ig/@${encodeURIComponent(loadedProfile.handle)}/chat`;
+      }
+    });
+
+    function getRequestedIdentifier() {
+      const params = new URLSearchParams(window.location.search);
+      const q = params.get('u') || params.get('user') || params.get('profile');
+      if (q && q.trim()) return q.trim();
+
+      const m = window.location.pathname.match(/^\/(?:ig|instagram)\/@?([^/]+)\/?$/i);
+      if (m) return decodeURIComponent(m[1]);
+
+      return 'default';
+    }
+
+    function setAvatar(el, profile) {
+      el.innerHTML = '';
+      if (profile.avatar) {
+        const img = document.createElement('img');
+        img.src = profile.avatar;
+        img.referrerPolicy = 'no-referrer';
+        img.alt = profile.name;
+        img.onerror = () => {
+          el.textContent = (profile.name || '?').charAt(0).toUpperCase();
+        };
+        el.appendChild(img);
+      } else {
+        el.textContent = (profile.name || '?').charAt(0).toUpperCase();
+      }
+    }
+
+    function openPostModal(profile, post) {
+      postModalCard.innerHTML = '';
+
+      const header = document.createElement('div');
+      header.className = 'ig-modal-header';
+
+      const author = document.createElement('div');
+      author.className = 'ig-modal-author';
+      const av = document.createElement('div');
+      av.className = 'ig-modal-avatar';
+      setAvatar(av, profile);
+      author.appendChild(av);
+      author.appendChild(document.createTextNode(profile.handle));
+      if (profile.verified) {
+        const b = document.createElement('span');
+        b.className = 'ig-verified';
+        b.innerHTML = IG_ICONS.verified;
+        author.appendChild(b);
+      }
+
+      const closeBtn = document.createElement('button');
+      closeBtn.type = 'button';
+      closeBtn.className = 'ig-icon-btn';
+      closeBtn.innerHTML = '✕';
+      closeBtn.style.fontSize = '18px';
+      closeBtn.onclick = () => {
+        postModal.classList.remove('show');
+        postModalCard.innerHTML = '';
+      };
+
+      header.appendChild(author);
+      header.appendChild(closeBtn);
+      postModalCard.appendChild(header);
+
+      if (post.videoUrl || post.image) {
+        const media = document.createElement('div');
+        media.className = 'ig-modal-media';
+        if (post.videoUrl) {
+          const vid = document.createElement('video');
+          vid.src = post.videoUrl;
+          if (post.image) vid.poster = post.image;
+          vid.controls = true;
+          vid.playsInline = true;
+          vid.autoplay = true;
+          media.appendChild(vid);
+        } else {
+          const img = document.createElement('img');
+          img.src = post.image;
+          img.referrerPolicy = 'no-referrer';
+          img.alt = 'Instagram post';
+          media.appendChild(img);
+        }
+        postModalCard.appendChild(media);
+      }
+
+      const body = document.createElement('div');
+      body.className = 'ig-modal-body';
+
+      const actions = document.createElement('div');
+      actions.className = 'ig-modal-actions';
+      const left = document.createElement('div');
+      left.className = 'ig-modal-actions-left';
+
+      const likeBtn = document.createElement('button');
+      likeBtn.type = 'button';
+      likeBtn.className = 'ig-action-btn';
+      likeBtn.innerHTML = IG_ICONS.heartOutline;
+      likeBtn.onclick = () => {
+        const liked = likeBtn.classList.toggle('liked');
+        likeBtn.innerHTML = liked ? IG_ICONS.heartSolid : IG_ICONS.heartOutline;
+      };
+
+      const commentBtn = document.createElement('button');
+      commentBtn.type = 'button';
+      commentBtn.className = 'ig-action-btn';
+      commentBtn.innerHTML = IG_ICONS.commentOutline;
+
+      const shareBtn = document.createElement('button');
+      shareBtn.type = 'button';
+      shareBtn.className = 'ig-action-btn';
+      shareBtn.innerHTML = IG_ICONS.share;
+
+      left.append(likeBtn, commentBtn, shareBtn);
+
+      const bookmarkBtn = document.createElement('button');
+      bookmarkBtn.type = 'button';
+      bookmarkBtn.className = 'ig-action-btn';
+      bookmarkBtn.innerHTML = IG_ICONS.bookmarkOutline;
+      bookmarkBtn.onclick = () => {
+        const saved = bookmarkBtn.classList.toggle('saved');
+        bookmarkBtn.innerHTML = saved ? IG_ICONS.bookmarkSolid : IG_ICONS.bookmarkOutline;
+      };
+
+      actions.append(left, bookmarkBtn);
+      body.appendChild(actions);
+
+      const likes = document.createElement('div');
+      likes.className = 'ig-modal-likes';
+      likes.textContent = `${post.likes || '0'} likes`;
+      body.appendChild(likes);
+
+      if (post.text) {
+        const cap = document.createElement('div');
+        cap.className = 'ig-modal-caption';
+        const strong = document.createElement('strong');
+        strong.textContent = profile.handle + ' ';
+        cap.appendChild(strong);
+        cap.appendChild(document.createTextNode(post.text));
+        body.appendChild(cap);
+      }
+
+      if (post.replies && post.replies !== '0') {
+        const comm = document.createElement('div');
+        comm.className = 'ig-modal-comments';
+        comm.textContent = `View all ${post.replies} comments`;
+        body.appendChild(comm);
+      }
+
+      const time = document.createElement('div');
+      time.className = 'ig-modal-time';
+      time.textContent = post.time || 'now';
+      body.appendChild(time);
+
+      postModalCard.appendChild(body);
+      postModal.classList.add('show');
+    }
+
+    function renderProfile(profile) {
+      loadedProfile = profile;
+      document.title = `${profile.name} (@${profile.handle}) • Instagram photos and videos`;
+
+      const topHandle = document.getElementById('top-handle');
+      topHandle.innerHTML = '';
+      topHandle.appendChild(document.createTextNode(profile.handle));
+      if (profile.verified) {
+        const badge = document.createElement('span');
+        badge.className = 'ig-verified';
+        badge.innerHTML = IG_ICONS.verified;
+        topHandle.appendChild(badge);
+      }
+
+      setAvatar(document.getElementById('ig-avatar'), profile);
+
+      document.getElementById('stat-posts').textContent =
+        profile.postsCount ? profile.postsCount : String((profile.posts || []).length);
+      document.getElementById('stat-followers').textContent = profile.followers || '0';
+      document.getElementById('stat-following').textContent = profile.following || '0';
+
+      document.getElementById('ig-name').textContent = profile.name || '';
+      document.getElementById('ig-category').textContent = profile.category || '';
+      document.getElementById('ig-bio').textContent = profile.bio || '';
+
+      const webWrap = document.getElementById('ig-website-wrap');
+      webWrap.innerHTML = '';
+      if (profile.website) {
+        const a = document.createElement('a');
+        a.className = 'ig-link';
+        a.href = /^https?:\/\//i.test(profile.website) ? profile.website : 'https://' + profile.website;
+        a.target = '_blank';
+        a.rel = 'noopener noreferrer';
+        a.innerHTML = IG_ICONS.link;
+        a.appendChild(document.createTextNode(profile.website.replace(/^https?:\/\//i, '')));
+        webWrap.appendChild(a);
+      }
+
+      const container = document.getElementById('ig-posts-container');
+      container.innerHTML = '';
+      const posts = [...(profile.posts || [])].sort(
+        (a, b) => Number(Boolean(b.pinned)) - Number(Boolean(a.pinned))
+      );
+
+      if (posts.length === 0) {
+        const empty = document.createElement('div');
+        empty.className = 'empty-state';
+        empty.textContent = 'No Posts Yet';
+        container.appendChild(empty);
+        return;
+      }
+
+      const grid = document.createElement('div');
+      grid.className = 'ig-grid';
+
+      posts.forEach(post => {
+        const tile = document.createElement('div');
+        tile.className = 'ig-tile';
+
+        if (post.image) {
+          const img = document.createElement('img');
+          img.src = post.image;
+          img.referrerPolicy = 'no-referrer';
+          img.alt = post.text || 'Post';
+          tile.appendChild(img);
+        } else {
+          const fb = document.createElement('div');
+          fb.className = 'ig-tile-text-fallback';
+          fb.textContent = post.text || 'Post';
+          tile.appendChild(fb);
+        }
+
+        const badges = document.createElement('div');
+        badges.className = 'ig-tile-badges';
+        if (post.pinned) {
+          const s = document.createElement('span');
+          s.innerHTML = IG_ICONS.pin;
+          badges.appendChild(s);
+        }
+        if (post.postType === 'reel' || post.videoUrl) {
+          const s = document.createElement('span');
+          s.innerHTML = IG_ICONS.reel;
+          badges.appendChild(s);
+        } else if (post.postType === 'carousel') {
+          const s = document.createElement('span');
+          s.innerHTML = IG_ICONS.carousel;
+          badges.appendChild(s);
+        }
+        if (badges.children.length > 0) tile.appendChild(badges);
+
+        const hover = document.createElement('div');
+        hover.className = 'ig-tile-hover';
+        hover.innerHTML = `
+          <span>${IG_ICONS.heartSolid}${String(post.likes || '0').replace(/</g, '&lt;')}</span>
+          <span>${IG_ICONS.commentSolid}${String(post.replies || '0').replace(/</g, '&lt;')}</span>
+        `;
+        tile.appendChild(hover);
+
+        tile.addEventListener('click', () => openPostModal(profile, post));
+        grid.appendChild(tile);
+      });
+
+      container.appendChild(grid);
+    }
+
+    function renderNotFound(identifier) {
+      document.title = 'Page not found • Instagram';
+      document.getElementById('ig-shell').innerHTML = `
+        <div class="not-found">
+          <h2>Sorry, this page isn’t available.</h2>
+          <p>No Instagram profile found for "${String(identifier).replace(/</g, '&lt;')}". Create one in the Admin Panel.</p>
+          <a class="ig-btn ig-btn-primary" style="display:inline-block;padding:10px 22px;" href="/admin">Open Admin Panel</a>
+        </div>
+      `;
+    }
+
+    async function loadProfile() {
+      const identifier = getRequestedIdentifier();
+      try {
+        const res = await fetch(`/api/profiles/${encodeURIComponent(identifier)}?platform=instagram`);
+        if (!res.ok) {
+          renderNotFound(identifier);
+          return;
+        }
+        const data = await res.json();
+        renderProfile(data.profile);
+      } catch (err) {
+        console.error(err);
+        renderNotFound(identifier);
+      }
+    }
+
+    loadProfile();
+  </script>
+</body>
+</html>

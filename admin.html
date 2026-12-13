@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Admin Panel — X Profile Studio</title>
+  <title>Admin Panel — Social Profile Studio</title>
   <style>
     * {
       margin: 0;
@@ -20,10 +20,13 @@
       --muted: #71767b;
       --blue: #1d9bf0;
       --blue-hover: #1a8cd8;
+      --ig: #e1306c;
+      --ig-blue: #0095f6;
+      --tt: #fe2c55;
+      --tt-cyan: #20d5ec;
       --gold: #e2b719;
       --gray: #829aab;
       --danger: #f4212e;
-      --success: #00ba7c;
     }
 
     body {
@@ -44,21 +47,22 @@
       position: sticky;
       top: 0;
       z-index: 50;
-      background: rgba(0, 0, 0, 0.85);
+      background: rgba(0, 0, 0, 0.88);
       backdrop-filter: blur(12px);
       border-bottom: 1px solid var(--border);
-      padding: 14px 24px;
+      padding: 12px 20px;
       display: flex;
+      flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: 16px;
+      gap: 12px;
     }
 
     .brand {
       display: flex;
       align-items: center;
       gap: 10px;
-      font-size: 18px;
+      font-size: 17px;
       font-weight: 800;
     }
 
@@ -66,27 +70,28 @@
       width: 32px;
       height: 32px;
       border-radius: 8px;
-      background: #fff;
-      color: #000;
+      background: linear-gradient(135deg, #1d9bf0, #e1306c, #fe2c55);
+      color: #fff;
       display: inline-flex;
       align-items: center;
       justify-content: center;
       font-weight: 900;
-      font-size: 18px;
+      font-size: 15px;
     }
 
     .topbar-actions {
       display: flex;
+      flex-wrap: wrap;
       align-items: center;
-      gap: 10px;
+      gap: 8px;
     }
 
     /* Buttons */
     .btn {
       border-radius: 9999px;
-      padding: 8px 16px;
+      padding: 7px 14px;
       font-weight: 700;
-      font-size: 14px;
+      font-size: 13px;
       border: 1px solid var(--border);
       background: transparent;
       color: var(--text);
@@ -103,7 +108,7 @@
     }
 
     .btn:disabled {
-      opacity: 0.5;
+      opacity: 0.45;
       cursor: not-allowed;
     }
 
@@ -139,19 +144,19 @@
 
     .btn-sm {
       padding: 5px 11px;
-      font-size: 13px;
+      font-size: 12.5px;
     }
 
     /* Main Grid */
     .layout {
-      max-width: 1240px;
+      max-width: 1280px;
       margin: 0 auto;
       display: grid;
-      grid-template-columns: 320px 1fr;
-      min-height: calc(100vh - 61px);
+      grid-template-columns: 340px 1fr;
+      min-height: calc(100vh - 59px);
     }
 
-    @media (max-width: 880px) {
+    @media (max-width: 900px) {
       .layout {
         grid-template-columns: 1fr;
       }
@@ -164,25 +169,50 @@
     /* Sidebar */
     .sidebar {
       border-right: 1px solid var(--border);
-      padding: 18px;
+      padding: 16px;
       display: flex;
       flex-direction: column;
-      gap: 14px;
+      gap: 12px;
     }
 
-    .sidebar-header {
+    .platform-tabs {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 4px;
+      background: var(--surface);
+      padding: 4px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+    }
+
+    .platform-tab {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 7px 4px;
+      border-radius: 8px;
+      cursor: pointer;
       display: flex;
       align-items: center;
-      justify-content: space-between;
+      justify-content: center;
+      gap: 4px;
+      transition: background 0.15s, color 0.15s;
     }
 
-    .sidebar-title {
-      font-size: 15px;
-      font-weight: 800;
-      color: var(--muted);
-      text-transform: uppercase;
-      letter-spacing: 0.04em;
+    .platform-tab:hover {
+      color: var(--text);
     }
+
+    .platform-tab.active {
+      background: var(--surface-2);
+      color: var(--text);
+    }
+
+    .platform-tab.active[data-plat="x"] { box-shadow: inset 0 0 0 1px rgba(29, 155, 240, 0.6); }
+    .platform-tab.active[data-plat="instagram"] { box-shadow: inset 0 0 0 1px rgba(225, 48, 108, 0.7); }
+    .platform-tab.active[data-plat="tiktok"] { box-shadow: inset 0 0 0 1px rgba(254, 44, 85, 0.7); }
 
     .search-input {
       width: 100%;
@@ -208,7 +238,7 @@
     .profile-item {
       display: flex;
       align-items: center;
-      gap: 12px;
+      gap: 11px;
       padding: 10px 12px;
       border-radius: 14px;
       border: 1px solid transparent;
@@ -264,10 +294,18 @@
 
     .profile-item-handle {
       color: var(--muted);
-      font-size: 13px;
+      font-size: 12.5px;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
+    }
+
+    .item-badges {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 4px;
+      flex-shrink: 0;
     }
 
     .pill {
@@ -281,9 +319,31 @@
       color: var(--blue);
     }
 
-    .pill-muted {
-      background: rgba(113, 118, 123, 0.2);
-      color: var(--muted);
+    .plat-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 7px;
+      border-radius: 6px;
+      font-size: 10.5px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+
+    .plat-badge.x {
+      background: rgba(255, 255, 255, 0.12);
+      color: #fff;
+    }
+
+    .plat-badge.instagram {
+      background: linear-gradient(135deg, rgba(240, 148, 51, 0.25), rgba(220, 39, 67, 0.3), rgba(188, 24, 136, 0.3));
+      color: #ff7ba9;
+    }
+
+    .plat-badge.tiktok {
+      background: rgba(254, 44, 85, 0.2);
+      color: #ff5c7c;
     }
 
     .verified-dot {
@@ -307,6 +367,7 @@
 
     .verified-dot.gold { color: var(--gold); }
     .verified-dot.gray { color: var(--gray); }
+    .verified-dot.ig { color: var(--ig-blue); }
 
     .stat-chip {
       display: inline-flex;
@@ -332,10 +393,57 @@
       fill: currentColor;
     }
 
+    /* Platform picker in Create Profile form */
+    .platform-picker {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+
+    .platform-pick-btn {
+      padding: 12px 10px;
+      border-radius: 12px;
+      border: 1.5px solid var(--border);
+      background: #0b0d10;
+      color: var(--muted);
+      font-weight: 800;
+      font-size: 14px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: all 0.15s;
+    }
+
+    .platform-pick-btn:hover {
+      color: var(--text);
+      border-color: #4a4e54;
+    }
+
+    .platform-pick-btn.active[data-pick="x"] {
+      color: #fff;
+      border-color: var(--blue);
+      background: rgba(29, 155, 240, 0.14);
+    }
+
+    .platform-pick-btn.active[data-pick="instagram"] {
+      color: #fff;
+      border-color: var(--ig);
+      background: rgba(225, 48, 108, 0.16);
+    }
+
+    .platform-pick-btn.active[data-pick="tiktok"] {
+      color: #fff;
+      border-color: var(--tt);
+      background: rgba(254, 44, 85, 0.16);
+    }
+
     /* Workspace */
     .workspace {
       padding: 24px;
-      max-width: 880px;
+      max-width: 900px;
       width: 100%;
     }
 
@@ -363,16 +471,18 @@
     }
 
     .workspace-identity h1 {
-      font-size: 22px;
+      font-size: 21px;
       font-weight: 800;
       display: flex;
       align-items: center;
-      gap: 6px;
+      flex-wrap: wrap;
+      gap: 7px;
     }
 
     .workspace-identity .sub {
       color: var(--muted);
-      font-size: 14px;
+      font-size: 13.5px;
+      margin-top: 2px;
     }
 
     .workspace-actions {
@@ -423,6 +533,12 @@
       gap: 14px;
     }
 
+    .form-grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+    }
+
     .form-grid-4 {
       display: grid;
       grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -430,7 +546,7 @@
     }
 
     @media (max-width: 640px) {
-      .form-grid, .form-grid-4 {
+      .form-grid, .form-grid-3, .form-grid-4, .platform-picker {
         grid-template-columns: 1fr;
       }
     }
@@ -468,7 +584,7 @@
     }
 
     .field textarea {
-      min-height: 92px;
+      min-height: 88px;
       resize: vertical;
     }
 
@@ -521,9 +637,19 @@
     }
 
     .preview-cover {
-      height: 110px;
+      height: 100px;
       background: linear-gradient(135deg, #1a1a1a, #333);
       overflow: hidden;
+    }
+
+    .preview-cover.ig-accent {
+      height: 44px;
+      background: linear-gradient(90deg, #f09433, #dc2743, #bc1888);
+    }
+
+    .preview-cover.tt-accent {
+      height: 44px;
+      background: linear-gradient(90deg, #20d5ec, #121212, #fe2c55);
     }
 
     .preview-cover img {
@@ -600,7 +726,7 @@
     }
 
     .post-card-text {
-      font-size: 15px;
+      font-size: 14.5px;
       white-space: pre-wrap;
       word-break: break-word;
       margin-bottom: 10px;
@@ -690,24 +816,250 @@
     .hidden {
       display: none !important;
     }
+
+    /* Admin Inbox & Live Chat */
+    .unread-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 19px;
+      height: 19px;
+      padding: 0 5px;
+      border-radius: 999px;
+      background: var(--danger);
+      color: #fff;
+      font-size: 11px;
+      font-weight: 800;
+    }
+
+    .inbox-grid {
+      display: grid;
+      grid-template-columns: 270px 1fr;
+      gap: 16px;
+      min-height: 480px;
+    }
+
+    @media (max-width: 780px) {
+      .inbox-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .conv-list {
+      background: #0b0d10;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      overflow-y: auto;
+      max-height: 560px;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .conv-item {
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid transparent;
+      background: var(--surface);
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s;
+    }
+
+    .conv-item:hover {
+      background: var(--surface-2);
+    }
+
+    .conv-item.active {
+      border-color: var(--blue);
+      background: rgba(29, 155, 240, 0.12);
+    }
+
+    .conv-item-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin-bottom: 4px;
+    }
+
+    .conv-item-title {
+      font-size: 13.5px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .conv-item-preview {
+      font-size: 12.5px;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .conv-thread {
+      background: #0b0d10;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      display: flex;
+      flex-direction: column;
+      height: 560px;
+      overflow: hidden;
+    }
+
+    .conv-thread-head {
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--surface);
+    }
+
+    .conv-messages {
+      flex: 1;
+      overflow-y: auto;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .admin-msg {
+      display: flex;
+      flex-direction: column;
+      max-width: 78%;
+    }
+
+    .admin-msg.visitor {
+      align-self: flex-start;
+      align-items: flex-start;
+    }
+
+    .admin-msg.profile {
+      align-self: flex-end;
+      align-items: flex-end;
+    }
+
+    .admin-msg-bubble {
+      padding: 9px 13px;
+      border-radius: 16px;
+      font-size: 14px;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .admin-msg.visitor .admin-msg-bubble {
+      background: #26292e;
+      color: var(--text);
+      border-bottom-left-radius: 4px;
+    }
+
+    .admin-msg.profile .admin-msg-bubble {
+      background: var(--blue);
+      color: #fff;
+      border-bottom-right-radius: 4px;
+    }
+
+    .admin-msg-img {
+      max-width: 210px;
+      max-height: 220px;
+      border-radius: 12px;
+      margin-bottom: 4px;
+      display: block;
+    }
+
+    .admin-msg-meta {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 3px;
+    }
+
+    .admin-msg-del {
+      background: none;
+      border: none;
+      color: var(--muted);
+      cursor: pointer;
+      font-size: 11px;
+    }
+
+    .admin-msg-del:hover {
+      color: var(--danger);
+    }
+
+    .conv-reply-form {
+      padding: 10px 12px;
+      border-top: 1px solid var(--border);
+      background: var(--surface);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .conv-reply-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .conv-reply-row input[type="text"] {
+      flex: 1;
+      background: #0b0d10;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 9px 14px;
+      color: var(--text);
+      font-size: 14px;
+      outline: none;
+    }
+
+    .conv-reply-row input[type="text"]:focus {
+      border-color: var(--blue);
+    }
+
+    .conv-reply-row select {
+      background: #0b0d10;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 8px 10px;
+      color: var(--text);
+      font-size: 12.5px;
+      outline: none;
+    }
   </style>
 </head>
 <body>
   <header class="topbar">
     <div class="brand">
-      <span class="brand-logo">𝕏</span>
-      <span>Profile Studio Admin</span>
+      <span class="brand-logo">S</span>
+      <span>Social Studio Admin</span>
     </div>
     <div class="topbar-actions">
-      <a href="/x2.html" target="_blank" class="btn">View Default Profile ↗</a>
+      <button class="btn btn-sm" id="inbox-btn">Inbox <span class="unread-badge hidden" id="inbox-unread">0</span></button>
+      <a href="/x2.html" target="_blank" class="btn btn-sm">𝕏 Profile ↗</a>
+      <a href="/instagram" target="_blank" class="btn btn-sm">Instagram ↗</a>
+      <a href="/tiktok" target="_blank" class="btn btn-sm">TikTok ↗</a>
       <button class="btn btn-primary" id="new-profile-btn">+ New Profile</button>
     </div>
   </header>
 
   <main class="layout">
     <aside class="sidebar">
-      <div class="sidebar-header">
-        <span class="sidebar-title">Profiles (<span id="profile-count">0</span>)</span>
+      <div class="platform-tabs" id="platform-tabs">
+        <button type="button" class="platform-tab active" data-plat="all">All</button>
+        <button type="button" class="platform-tab" data-plat="x">𝕏 X</button>
+        <button type="button" class="platform-tab" data-plat="instagram">IG</button>
+        <button type="button" class="platform-tab" data-plat="tiktok">TikTok</button>
       </div>
       <input type="text" class="search-input" id="profile-search" placeholder="Search profiles...">
       <div class="profile-list" id="profile-list"></div>
@@ -722,8 +1074,10 @@
   <div class="toast" id="toast"></div>
 
   <script>
-    const X_ICONS = {
-      verified: '<svg viewBox="0 0 22 22"><path d="M20.396 11c-.018-.646-.215-1.275-.57-1.816-.354-.54-.852-.972-1.438-1.246.223-.607.27-1.264.14-1.897-.131-.634-.437-1.218-.882-1.687-.47-.445-1.053-.75-1.687-.882-.633-.13-1.29-.083-1.897.14-.273-.587-.704-1.086-1.245-1.44S11.647 1.62 11 1.604c-.646.017-1.273.213-1.813.568s-.969.854-1.24 1.44c-.608-.223-1.267-.272-1.902-.14-.635.13-1.22.436-1.69.882-.445.47-.749 1.055-.878 1.688-.13.633-.08 1.29.144 1.896-.587.274-1.087.705-1.443 1.245-.356.54-.555 1.17-.574 1.817.02.647.218 1.276.574 1.817.356.54.856.972 1.443 1.245-.224.606-.274 1.263-.144 1.896.13.634.433 1.218.877 1.688.47.443 1.054.747 1.687.878.633.132 1.29.084 1.897-.136.274.586.705 1.084 1.246 1.439.54.354 1.17.551 1.816.569.647-.016 1.276-.213 1.817-.567s.972-.854 1.245-1.44c.604.239 1.266.296 1.903.164.636-.132 1.22-.447 1.68-.907.46-.46.776-1.044.908-1.681s.075-1.299-.165-1.903c.586-.274 1.084-.705 1.439-1.246.354-.54.551-1.17.569-1.816zM9.662 14.85l-3.429-3.428 1.293-1.302 2.072 2.072 4.4-4.794 1.347 1.246z"></path></svg>',
+    const ICONS = {
+      xVerified: '<svg viewBox="0 0 22 22"><path d="M20.396 11c-.018-.646-.215-1.275-.57-1.816-.354-.54-.852-.972-1.438-1.246.223-.607.27-1.264.14-1.897-.131-.634-.437-1.218-.882-1.687-.47-.445-1.053-.75-1.687-.882-.633-.13-1.29-.083-1.897.14-.273-.587-.704-1.086-1.245-1.44S11.647 1.62 11 1.604c-.646.017-1.273.213-1.813.568s-.969.854-1.24 1.44c-.608-.223-1.267-.272-1.902-.14-.635.13-1.22.436-1.69.882-.445.47-.749 1.055-.878 1.688-.13.633-.08 1.29.144 1.896-.587.274-1.087.705-1.443 1.245-.356.54-.555 1.17-.574 1.817.02.647.218 1.276.574 1.817.356.54.856.972 1.443 1.245-.224.606-.274 1.263-.144 1.896.13.634.433 1.218.877 1.688.47.443 1.054.747 1.687.878.633.132 1.29.084 1.897-.136.274.586.705 1.084 1.246 1.439.54.354 1.17.551 1.816.569.647-.016 1.276-.213 1.817-.567s.972-.854 1.245-1.44c.604.239 1.266.296 1.903.164.636-.132 1.22-.447 1.68-.907.46-.46.776-1.044.908-1.681s.075-1.299-.165-1.903c.586-.274 1.084-.705 1.439-1.246.354-.54.551-1.17.569-1.816zM9.662 14.85l-3.429-3.428 1.293-1.302 2.072 2.072 4.4-4.794 1.347 1.246z"></path></svg>',
+      igVerified: '<svg viewBox="0 0 40 40"><path d="M19.998 3.094 14.638 0l-2.972 5.15H5.432v6.354L0 14.64 3.094 20 0 25.359l5.432 3.137v5.905h5.975L14.638 40l5.36-3.094L25.358 40l3.232-5.6h6.162v-6.01L40 25.359 36.905 20 40 14.641l-5.248-3.03v-6.46h-6.419L25.358 0l-5.36 3.094Zm7.415 11.225 2.254 2.287-11.43 11.5-6.835-6.93 2.244-2.258 4.587 4.581 9.18-9.18Z" fill-rule="evenodd"></path></svg>',
+      ttVerified: '<svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="24" fill="#20D5EC"/><path fill="#FFFFFF" d="M35.4 16.2a2.4 2.4 0 0 0-3.4 0L21.5 26.7l-5.5-5.5a2.4 2.4 0 0 0-3.4 3.4l7.2 7.2a2.4 2.4 0 0 0 3.4 0l12.2-12.2a2.4 2.4 0 0 0 0-3.4Z"/></svg>',
       reply: '<svg viewBox="0 0 24 24"><path d="M1.751 10c0-4.42 3.584-8 8.005-8h4.366c4.49 0 8.129 3.64 8.129 8.13 0 2.96-1.607 5.68-4.196 7.11l-8.054 4.46v-3.69h-.067c-4.49.1-8.183-3.51-8.183-8.01zm8.005-6c-3.317 0-6.005 2.69-6.005 6 0 3.37 2.77 6.08 6.138 6.01l.351-.01h1.761v2.3l5.087-2.81c1.951-1.08 3.163-3.13 3.163-5.36 0-3.39-2.744-6.13-6.129-6.13H9.756z"></path></svg>',
       repost: '<svg viewBox="0 0 24 24"><path d="M4.5 3.88l4.432 4.14-1.364 1.46L5.5 7.55V16c0 1.1.896 2 2 2H13v2H7.5c-2.209 0-4-1.79-4-4V7.55L1.432 9.48.068 8.02 4.5 3.88zM16.5 6H11V4h5.5c2.209 0 4 1.79 4 4v8.45l2.068-1.93 1.364 1.46-4.432 4.14-4.432-4.14 1.364-1.46 2.068 1.93V8c0-1.1-.896-2-2-2z"></path></svg>',
       like: '<svg viewBox="0 0 24 24"><path d="M16.697 5.5c-1.222-.06-2.679.51-3.89 2.16l-.805 1.09-.806-1.09C9.984 6.01 8.526 5.44 7.304 5.5c-1.243.07-2.349.78-2.91 1.91-.552 1.12-.633 2.78.479 4.82 1.074 1.97 3.257 4.27 7.129 6.61 3.87-2.34 6.052-4.64 7.126-6.61 1.111-2.04 1.03-3.7.477-4.82-.561-1.13-1.666-1.84-2.908-1.91zm4.187 7.69c-1.351 2.48-4.001 5.12-8.379 7.67l-.503.3-.504-.3c-4.379-2.55-7.029-5.19-8.382-7.67-1.36-2.5-1.41-4.86-.514-6.67.887-1.79 2.647-2.91 4.601-3.01 1.651-.09 3.368.56 4.798 2.01 1.429-1.45 3.146-2.1 4.796-2.01 1.954.1 3.714 1.22 4.601 3.01.896 1.81.846 4.17-.514 6.67z"></path></svg>',
@@ -731,27 +1085,62 @@
       pin: '<svg viewBox="0 0 24 24" style="width:12px;height:12px;fill:currentColor;margin-right:4px;"><path d="M7 4.5C7 3.12 8.12 2 9.5 2h5C15.88 2 17 3.12 17 4.5v5.26L20.12 16H13v5l-1 2-1-2v-5H3.88L7 9.76V4.5z"></path></svg>',
     };
 
+    const PLATFORM_META = {
+      x: { label: 'X', short: '𝕏', contentName: 'Posts', itemSingular: 'Post' },
+      instagram: { label: 'Instagram', short: 'IG', contentName: 'Posts', itemSingular: 'Post' },
+      tiktok: { label: 'TikTok', short: 'TT', contentName: 'Videos', itemSingular: 'Video' },
+    };
+
+    function profileUrlPath(profile) {
+      const h = encodeURIComponent(profile.handle);
+      if (profile.platform === 'instagram') return `/ig/@${h}`;
+      if (profile.platform === 'tiktok') return `/tt/@${h}`;
+      return `/@${h}`;
+    }
+
+    function profileChatPath(profile) {
+      const h = encodeURIComponent(profile.handle);
+      if (profile.platform === 'instagram') return `/ig/@${h}/chat`;
+      if (profile.platform === 'tiktok') return `/tt/@${h}/chat`;
+      return `/x/@${h}/chat`;
+    }
+
     function verifiedBadgeHtml(profile, large = false) {
       if (!profile.verified) return '';
+      const lgClass = large ? 'lg' : '';
+      if (profile.platform === 'instagram') {
+        return `<span class="verified-dot ig ${lgClass}">${ICONS.igVerified}</span>`;
+      }
+      if (profile.platform === 'tiktok') {
+        return `<span class="verified-dot ${lgClass}">${ICONS.ttVerified}</span>`;
+      }
       const color = escapeHtml(profile.badgeColor || 'blue');
-      return `<span class="verified-dot ${color} ${large ? 'lg' : ''}">${X_ICONS.verified}</span>`;
+      return `<span class="verified-dot ${color} ${lgClass}">${ICONS.xVerified}</span>`;
     }
 
     const state = {
       profiles: [],
-      defaultProfileId: null,
+      defaultProfiles: { x: null, instagram: null, tiktok: null },
+      platformFilter: 'all', // 'all' | 'x' | 'instagram' | 'tiktok'
       selectedProfileId: null,
       creatingNew: false,
-      activeTab: 'posts', // 'posts' | 'settings'
+      viewingInbox: false,
+      newPlatform: 'x',
+      activeTab: 'posts', // 'posts' | 'messages' | 'settings'
       editingPostId: null,
       searchQuery: '',
+      conversations: [],
+      totalUnread: 0,
+      selectedConvId: null,
+      activeConvData: null,
     };
 
     const profileListEl = document.getElementById('profile-list');
-    const profileCountEl = document.getElementById('profile-count');
     const profileSearchEl = document.getElementById('profile-search');
     const workspaceEl = document.getElementById('workspace');
     const newProfileBtn = document.getElementById('new-profile-btn');
+    const inboxBtn = document.getElementById('inbox-btn');
+    const inboxUnreadEl = document.getElementById('inbox-unread');
     const hiddenFileInput = document.getElementById('hidden-file-input');
     const toastEl = document.getElementById('toast');
 
@@ -811,11 +1200,16 @@
     async function loadProfiles(keepSelection = true) {
       try {
         const data = await api('/api/profiles');
-        state.profiles = data.profiles || [];
-        state.defaultProfileId = data.defaultProfileId || null;
+        state.profiles = (data.profiles || []).map(p => ({ ...p, platform: p.platform || 'x' }));
+        state.defaultProfiles = data.defaultProfiles || {
+          x: data.defaultProfileId || null,
+          instagram: null,
+          tiktok: null,
+        };
 
         if (!keepSelection || !state.profiles.some(p => p.id === state.selectedProfileId)) {
-          state.selectedProfileId = state.defaultProfileId || (state.profiles[0] ? state.profiles[0].id : null);
+          const filtered = getFilteredProfiles();
+          state.selectedProfileId = filtered[0] ? filtered[0].id : (state.profiles[0] ? state.profiles[0].id : null);
         }
         renderAll();
       } catch (err) {
@@ -823,28 +1217,37 @@
       }
     }
 
-    function renderSidebar() {
+    function getFilteredProfiles() {
       const q = state.searchQuery.trim().toLowerCase();
-      const filtered = state.profiles.filter(p =>
-        !q ||
-        p.name.toLowerCase().includes(q) ||
-        p.username.toLowerCase().includes(q)
-      );
+      return state.profiles.filter(p => {
+        if (state.platformFilter !== 'all' && p.platform !== state.platformFilter) return false;
+        if (!q) return true;
+        return p.name.toLowerCase().includes(q) || p.username.toLowerCase().includes(q);
+      });
+    }
 
-      profileCountEl.textContent = String(state.profiles.length);
+    function renderSidebar() {
+      // Update tab active states
+      document.querySelectorAll('#platform-tabs .platform-tab').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.plat === state.platformFilter);
+      });
 
+      const filtered = getFilteredProfiles();
       if (filtered.length === 0) {
-        profileListEl.innerHTML = `<div class="empty-box" style="padding:20px;">No profiles found.</div>`;
+        const platLabel = state.platformFilter === 'all' ? '' : ` for ${PLATFORM_META[state.platformFilter].label}`;
+        profileListEl.innerHTML = `<div class="empty-box" style="padding:20px;">No profiles${platLabel} yet. Click <strong>+ New Profile</strong> to add one.</div>`;
         return;
       }
 
       profileListEl.innerHTML = filtered.map(p => {
         const isActive = !state.creatingNew && p.id === state.selectedProfileId;
-        const isDefault = p.id === state.defaultProfileId;
+        const isDefault = state.defaultProfiles[p.platform] === p.id;
         const avatarHtml = p.avatar
-          ? `<img src="${escapeHtml(p.avatar)}" alt="">`
+          ? `<img src="${escapeHtml(p.avatar)}" referrerpolicy="no-referrer" alt="">`
           : escapeHtml((p.name || '?').charAt(0).toUpperCase());
         const badgeHtml = verifiedBadgeHtml(p, false);
+        const pMeta = PLATFORM_META[p.platform] || PLATFORM_META.x;
+        const unit = p.platform === 'tiktok' ? 'videos' : 'posts';
         return `
           <div class="profile-item ${isActive ? 'active' : ''}" data-profile-id="${escapeHtml(p.id)}">
             <div class="mini-avatar">${avatarHtml}</div>
@@ -853,9 +1256,12 @@
                 <span>${escapeHtml(p.name)}</span>
                 ${badgeHtml}
               </div>
-              <div class="profile-item-handle">${escapeHtml(p.username)} · ${p.posts.length} posts</div>
+              <div class="profile-item-handle">${escapeHtml(p.username)} · ${p.posts.length} ${unit}</div>
             </div>
-            ${isDefault ? '<span class="pill">Default</span>' : ''}
+            <div class="item-badges">
+              <span class="plat-badge ${escapeHtml(p.platform)}">${pMeta.short}</span>
+              ${isDefault ? '<span class="pill">Default</span>' : ''}
+            </div>
           </div>
         `;
       }).join('');
@@ -863,44 +1269,62 @@
       profileListEl.querySelectorAll('.profile-item').forEach(el => {
         el.addEventListener('click', () => {
           state.creatingNew = false;
+          state.viewingInbox = false;
           state.selectedProfileId = el.dataset.profileId;
           state.editingPostId = null;
+          state.selectedConvId = null;
+          state.activeConvData = null;
           renderAll();
         });
       });
     }
 
     function renderProfileForm(profile, isNew) {
+      const plat = isNew ? state.newPlatform : (profile.platform || 'x');
+      const pMeta = PLATFORM_META[plat] || PLATFORM_META.x;
       const p = profile || {
+        platform: plat,
         name: '',
         handle: '',
         avatar: '',
         cover: '',
         bio: '',
+        category: '',
         location: '',
         website: '',
         joined: new Date().toLocaleDateString('en-US', { month: 'long', year: 'numeric' }),
         following: '0',
         followers: '0',
+        likesCount: '0',
+        postsCount: '',
         verified: true,
         badgeColor: 'blue',
       };
-      const isDefault = !isNew && p.id === state.defaultProfileId;
+      const isDefault = !isNew && state.defaultProfiles[plat] === p.id;
+      const coverClass = plat === 'instagram' ? 'ig-accent' : plat === 'tiktok' ? 'tt-accent' : '';
 
       return `
         <div class="card">
           <div class="form-title">
-            <span>${isNew ? 'Create New X Profile' : 'Edit Profile Details'}</span>
+            <span>${isNew ? `Create New ${pMeta.label} Profile` : `Edit ${pMeta.label} Profile Details`}</span>
             ${isNew && state.profiles.length ? '<button type="button" class="btn btn-sm" id="cancel-new-profile">Cancel</button>' : ''}
           </div>
 
+          ${isNew ? `
+            <div class="platform-picker">
+              <button type="button" class="platform-pick-btn ${plat === 'x' ? 'active' : ''}" data-pick="x">𝕏 &nbsp;X (Twitter)</button>
+              <button type="button" class="platform-pick-btn ${plat === 'instagram' ? 'active' : ''}" data-pick="instagram">Instagram</button>
+              <button type="button" class="platform-pick-btn ${plat === 'tiktok' ? 'active' : ''}" data-pick="tiktok">TikTok</button>
+            </div>
+          ` : ''}
+
           <div class="profile-preview-banner">
-            <div class="preview-cover" id="preview-cover">
-              ${p.cover ? `<img src="${escapeHtml(p.cover)}" referrerpolicy="no-referrer" alt="">` : ''}
+            <div class="preview-cover ${coverClass}" id="preview-cover">
+              ${plat === 'x' && p.cover ? `<img src="${escapeHtml(p.cover)}" referrerpolicy="no-referrer" alt="">` : ''}
             </div>
             <div class="preview-bar">
               <div class="preview-avatar" id="preview-avatar">
-                ${p.avatar ? `<img src="${escapeHtml(p.avatar)}" referrerpolicy="no-referrer" alt="">` : escapeHtml((p.name || 'X').charAt(0).toUpperCase())}
+                ${p.avatar ? `<img src="${escapeHtml(p.avatar)}" referrerpolicy="no-referrer" alt="">` : escapeHtml((p.name || pMeta.short).charAt(0).toUpperCase())}
               </div>
               <div class="preview-meta">
                 <div class="pname" id="preview-name">${escapeHtml(p.name || 'Display Name')}</div>
@@ -913,11 +1337,11 @@
             <div class="form-grid">
               <div class="field">
                 <label for="pf-name">Display Name *</label>
-                <input type="text" id="pf-name" required placeholder="e.g. Vitalik Buterin" value="${escapeHtml(p.name)}">
+                <input type="text" id="pf-name" required placeholder="e.g. Cristiano Ronaldo" value="${escapeHtml(p.name)}">
               </div>
               <div class="field">
                 <label for="pf-username">Username (without @) *</label>
-                <input type="text" id="pf-username" required placeholder="e.g. VitalikButerin" value="${escapeHtml(p.handle || '')}">
+                <input type="text" id="pf-username" required placeholder="e.g. cristiano" value="${escapeHtml(p.handle || '')}">
               </div>
             </div>
 
@@ -930,56 +1354,106 @@
               </div>
             </div>
 
-            <div class="field">
-              <label for="pf-cover">Cover Image URL</label>
-              <div class="upload-row">
-                <input type="text" id="pf-cover" placeholder="https://... (paste cover image URL or upload)" value="${escapeHtml(p.cover)}">
-                <button type="button" class="btn btn-sm" id="upload-cover-btn">Upload</button>
-                <button type="button" class="btn btn-sm" id="clear-cover-btn">Clear</button>
+            ${plat === 'x' ? `
+              <div class="field">
+                <label for="pf-cover">Cover Image URL</label>
+                <div class="upload-row">
+                  <input type="text" id="pf-cover" placeholder="https://... (paste cover image URL or upload)" value="${escapeHtml(p.cover)}">
+                  <button type="button" class="btn btn-sm" id="upload-cover-btn">Upload</button>
+                  <button type="button" class="btn btn-sm" id="clear-cover-btn">Clear</button>
+                </div>
               </div>
-            </div>
+            ` : ''}
 
             <div class="field">
               <label for="pf-bio">Bio</label>
               <textarea id="pf-bio" placeholder="Write profile bio...">${escapeHtml(p.bio)}</textarea>
             </div>
 
-            <div class="form-grid">
-              <div class="field">
-                <label for="pf-joined">Joined Date</label>
-                <input type="text" id="pf-joined" placeholder="e.g. September 2009" value="${escapeHtml(p.joined)}">
+            ${plat === 'x' ? `
+              <div class="form-grid">
+                <div class="field">
+                  <label for="pf-joined">Joined Date</label>
+                  <input type="text" id="pf-joined" placeholder="e.g. September 2009" value="${escapeHtml(p.joined)}">
+                </div>
+                <div class="field">
+                  <label for="pf-location">Location (optional)</label>
+                  <input type="text" id="pf-location" placeholder="e.g. San Francisco, CA" value="${escapeHtml(p.location || '')}">
+                </div>
               </div>
-              <div class="field">
-                <label for="pf-location">Location (optional)</label>
-                <input type="text" id="pf-location" placeholder="e.g. San Francisco, CA" value="${escapeHtml(p.location || '')}">
+              <div class="form-grid">
+                <div class="field">
+                  <label for="pf-website">Website (optional)</label>
+                  <input type="text" id="pf-website" placeholder="e.g. x.com" value="${escapeHtml(p.website || '')}">
+                </div>
+                <div class="field">
+                  <label for="pf-badge">Verified Badge Color</label>
+                  <select id="pf-badge">
+                    <option value="blue" ${p.badgeColor === 'blue' ? 'selected' : ''}>Blue Checkmark</option>
+                    <option value="gold" ${p.badgeColor === 'gold' ? 'selected' : ''}>Gold Checkmark (Org)</option>
+                    <option value="gray" ${p.badgeColor === 'gray' ? 'selected' : ''}>Gray Checkmark (Gov)</option>
+                  </select>
+                </div>
               </div>
-            </div>
+              <div class="form-grid">
+                <div class="field">
+                  <label for="pf-following">Following Count</label>
+                  <input type="text" id="pf-following" placeholder="e.g. 1,410" value="${escapeHtml(p.following)}">
+                </div>
+                <div class="field">
+                  <label for="pf-followers">Followers Count</label>
+                  <input type="text" id="pf-followers" placeholder="e.g. 239.2M" value="${escapeHtml(p.followers)}">
+                </div>
+              </div>
+            ` : ''}
 
-            <div class="form-grid">
-              <div class="field">
-                <label for="pf-website">Website (optional)</label>
-                <input type="text" id="pf-website" placeholder="e.g. x.com" value="${escapeHtml(p.website || '')}">
+            ${plat === 'instagram' ? `
+              <div class="form-grid">
+                <div class="field">
+                  <label for="pf-category">Category Label (optional)</label>
+                  <input type="text" id="pf-category" placeholder="e.g. Public figure, Artist, Entrepreneur" value="${escapeHtml(p.category || '')}">
+                </div>
+                <div class="field">
+                  <label for="pf-website">Website Link (optional)</label>
+                  <input type="text" id="pf-website" placeholder="e.g. linktr.ee/username" value="${escapeHtml(p.website || '')}">
+                </div>
               </div>
-              <div class="field">
-                <label for="pf-badge">Verified Badge Color</label>
-                <select id="pf-badge">
-                  <option value="blue" ${p.badgeColor === 'blue' ? 'selected' : ''}>Blue Checkmark</option>
-                  <option value="gold" ${p.badgeColor === 'gold' ? 'selected' : ''}>Gold Checkmark (Org)</option>
-                  <option value="gray" ${p.badgeColor === 'gray' ? 'selected' : ''}>Gray Checkmark (Gov)</option>
-                </select>
+              <div class="form-grid-3">
+                <div class="field">
+                  <label for="pf-posts-count">Posts Count (optional)</label>
+                  <input type="text" id="pf-posts-count" placeholder="Auto if blank (e.g. 3,842)" value="${escapeHtml(p.postsCount || '')}">
+                </div>
+                <div class="field">
+                  <label for="pf-followers">Followers Count</label>
+                  <input type="text" id="pf-followers" placeholder="e.g. 645M" value="${escapeHtml(p.followers)}">
+                </div>
+                <div class="field">
+                  <label for="pf-following">Following Count</label>
+                  <input type="text" id="pf-following" placeholder="e.g. 582" value="${escapeHtml(p.following)}">
+                </div>
               </div>
-            </div>
+            ` : ''}
 
-            <div class="form-grid">
+            ${plat === 'tiktok' ? `
               <div class="field">
-                <label for="pf-following">Following Count</label>
-                <input type="text" id="pf-following" placeholder="e.g. 1,410" value="${escapeHtml(p.following)}">
+                <label for="pf-website">Bio Link (optional)</label>
+                <input type="text" id="pf-website" placeholder="e.g. linktr.ee/username" value="${escapeHtml(p.website || '')}">
               </div>
-              <div class="field">
-                <label for="pf-followers">Followers Count</label>
-                <input type="text" id="pf-followers" placeholder="e.g. 239.2M" value="${escapeHtml(p.followers)}">
+              <div class="form-grid-3">
+                <div class="field">
+                  <label for="pf-following">Following Count</label>
+                  <input type="text" id="pf-following" placeholder="e.g. 142" value="${escapeHtml(p.following)}">
+                </div>
+                <div class="field">
+                  <label for="pf-followers">Followers Count</label>
+                  <input type="text" id="pf-followers" placeholder="e.g. 162.8M" value="${escapeHtml(p.followers)}">
+                </div>
+                <div class="field">
+                  <label for="pf-likes-count">Total Likes Count</label>
+                  <input type="text" id="pf-likes-count" placeholder="e.g. 2.4B" value="${escapeHtml(p.likesCount || '0')}">
+                </div>
               </div>
-            </div>
+            ` : ''}
 
             <div class="checkbox-row">
               <label class="checkbox-label">
@@ -988,12 +1462,12 @@
               </label>
               <label class="checkbox-label">
                 <input type="checkbox" id="pf-default" ${isDefault ? 'checked' : ''}>
-                Set as default profile for x2.html
+                Set as default ${pMeta.label} profile
               </label>
             </div>
 
             <div class="form-footer">
-              <button type="submit" class="btn btn-primary">${isNew ? 'Create Profile' : 'Save Profile Changes'}</button>
+              <button type="submit" class="btn btn-primary">${isNew ? `Create ${pMeta.label} Profile` : 'Save Profile Changes'}</button>
             </div>
           </form>
         </div>
@@ -1003,6 +1477,17 @@
     function bindProfileForm(profile, isNew) {
       const form = document.getElementById('profile-form');
       if (!form) return;
+
+      const plat = isNew ? state.newPlatform : (profile.platform || 'x');
+
+      if (isNew) {
+        workspaceEl.querySelectorAll('.platform-pick-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.newPlatform = btn.dataset.pick;
+            renderWorkspace();
+          });
+        });
+      }
 
       const nameIn = document.getElementById('pf-name');
       const userIn = document.getElementById('pf-username');
@@ -1018,16 +1503,18 @@
         if (avatarIn.value.trim()) {
           pAvatar.innerHTML = `<img src="${escapeHtml(avatarIn.value.trim())}" referrerpolicy="no-referrer" alt="">`;
         } else {
-          pAvatar.textContent = (nameIn.value.trim() || 'X').charAt(0).toUpperCase();
+          pAvatar.textContent = (nameIn.value.trim() || 'S').charAt(0).toUpperCase();
         }
 
-        const pCover = document.getElementById('preview-cover');
-        pCover.innerHTML = coverIn.value.trim()
-          ? `<img src="${escapeHtml(coverIn.value.trim())}" referrerpolicy="no-referrer" alt="">`
-          : '';
+        if (coverIn) {
+          const pCover = document.getElementById('preview-cover');
+          pCover.innerHTML = coverIn.value.trim()
+            ? `<img src="${escapeHtml(coverIn.value.trim())}" referrerpolicy="no-referrer" alt="">`
+            : '';
+        }
       };
 
-      [nameIn, userIn, avatarIn, coverIn].forEach(el => el.addEventListener('input', updateLivePreview));
+      [nameIn, userIn, avatarIn, coverIn].filter(Boolean).forEach(el => el.addEventListener('input', updateLivePreview));
 
       document.getElementById('upload-avatar-btn').addEventListener('click', () => {
         pickAndUploadImage(url => {
@@ -1041,17 +1528,18 @@
         updateLivePreview();
       });
 
-      document.getElementById('upload-cover-btn').addEventListener('click', () => {
-        pickAndUploadImage(url => {
-          coverIn.value = url;
+      if (coverIn) {
+        document.getElementById('upload-cover-btn').addEventListener('click', () => {
+          pickAndUploadImage(url => {
+            coverIn.value = url;
+            updateLivePreview();
+          });
+        });
+        document.getElementById('clear-cover-btn').addEventListener('click', () => {
+          coverIn.value = '';
           updateLivePreview();
         });
-      });
-
-      document.getElementById('clear-cover-btn').addEventListener('click', () => {
-        coverIn.value = '';
-        updateLivePreview();
-      });
+      }
 
       const cancelBtn = document.getElementById('cancel-new-profile');
       if (cancelBtn) {
@@ -1063,21 +1551,35 @@
 
       form.addEventListener('submit', async (e) => {
         e.preventDefault();
+        const val = (id) => {
+          const el = document.getElementById(id);
+          return el ? el.value.trim() : undefined;
+        };
+
         const payload = {
+          platform: plat,
           name: nameIn.value.trim(),
           username: userIn.value.trim(),
           avatar: avatarIn.value.trim(),
-          cover: coverIn.value.trim(),
           bio: document.getElementById('pf-bio').value,
-          joined: document.getElementById('pf-joined').value.trim(),
-          location: document.getElementById('pf-location').value.trim(),
-          website: document.getElementById('pf-website').value.trim(),
-          following: document.getElementById('pf-following').value.trim() || '0',
-          followers: document.getElementById('pf-followers').value.trim() || '0',
+          website: val('pf-website') ?? '',
+          following: val('pf-following') || '0',
+          followers: val('pf-followers') || '0',
           verified: document.getElementById('pf-verified').checked,
-          badgeColor: document.getElementById('pf-badge').value,
           isDefault: document.getElementById('pf-default').checked,
         };
+
+        if (plat === 'x') {
+          payload.cover = coverIn ? coverIn.value.trim() : '';
+          payload.joined = val('pf-joined') ?? '';
+          payload.location = val('pf-location') ?? '';
+          payload.badgeColor = val('pf-badge') || 'blue';
+        } else if (plat === 'instagram') {
+          payload.category = val('pf-category') ?? '';
+          payload.postsCount = val('pf-posts-count') ?? '';
+        } else if (plat === 'tiktok') {
+          payload.likesCount = val('pf-likes-count') || '0';
+        }
 
         try {
           if (isNew) {
@@ -1086,10 +1588,13 @@
               body: JSON.stringify(payload),
             });
             state.creatingNew = false;
+            if (state.platformFilter !== 'all' && state.platformFilter !== plat) {
+              state.platformFilter = plat;
+            }
             state.selectedProfileId = res.profile.id;
             state.activeTab = 'posts';
             await loadProfiles(true);
-            showToast(`Created ${res.profile.username}`);
+            showToast(`Created ${PLATFORM_META[plat].label} profile ${res.profile.username}`);
           } else {
             const res = await api(`/api/profiles/${encodeURIComponent(profile.id)}`, {
               method: 'PUT',
@@ -1105,6 +1610,8 @@
     }
 
     function renderPostsManager(profile) {
+      const plat = profile.platform || 'x';
+      const pMeta = PLATFORM_META[plat] || PLATFORM_META.x;
       const editingPost = state.editingPostId
         ? profile.posts.find(p => p.id === state.editingPostId)
         : null;
@@ -1112,6 +1619,8 @@
       const formValues = editingPost || {
         text: '',
         image: '',
+        videoUrl: '',
+        postType: 'post',
         time: 'now',
         replies: '0',
         reposts: '0',
@@ -1120,24 +1629,50 @@
         pinned: false,
       };
 
+      const imageLabel =
+        plat === 'tiktok'
+          ? 'Video Thumbnail Image URL *'
+          : plat === 'instagram'
+          ? 'Post Photo / Cover Image URL *'
+          : 'Post Image URL (optional)';
+
+      const textLabel = plat === 'x' ? 'Post Content' : 'Caption';
+      const textPlaceholder =
+        plat === 'x'
+          ? 'What is happening?!'
+          : plat === 'instagram'
+          ? 'Write a caption...'
+          : 'Write video caption & #hashtags...';
+
       const postsHtml = profile.posts.length === 0
-        ? `<div class="empty-box">No posts yet for ${escapeHtml(profile.username)}. Add one above!</div>`
+        ? `<div class="empty-box">No ${pMeta.contentName.toLowerCase()} yet for ${escapeHtml(profile.username)}. Add one above!</div>`
         : profile.posts.map((post, idx) => `
             <div class="post-card" data-post-id="${escapeHtml(post.id)}">
               <div class="post-card-top">
                 <div>
-                  ${post.pinned ? `<span class="pill" style="margin-right:6px;">${X_ICONS.pin}Pinned</span>` : ''}
+                  ${post.pinned ? `<span class="pill" style="margin-right:6px;">${ICONS.pin}Pinned</span>` : ''}
+                  ${plat === 'instagram' && post.postType && post.postType !== 'post' ? `<span class="pill" style="margin-right:6px;text-transform:capitalize;">${escapeHtml(post.postType)}</span>` : ''}
                   <span>Posted · <strong>${escapeHtml(post.time || 'now')}</strong></span>
                 </div>
                 <span>#${idx + 1}</span>
               </div>
               ${post.text ? `<div class="post-card-text">${escapeHtml(post.text)}</div>` : ''}
-              ${post.image ? `<img class="post-card-img" src="${escapeHtml(post.image)}" alt="">` : ''}
+              ${post.image ? `<img class="post-card-img" src="${escapeHtml(post.image)}" referrerpolicy="no-referrer" alt="">` : ''}
               <div class="post-card-stats">
-                <span class="stat-chip">${X_ICONS.reply} ${escapeHtml(post.replies)}</span>
-                <span class="stat-chip">${X_ICONS.repost} ${escapeHtml(post.reposts)}</span>
-                <span class="stat-chip">${X_ICONS.like} ${escapeHtml(post.likes)}</span>
-                <span class="stat-chip">${X_ICONS.views} ${escapeHtml(post.views)}</span>
+                ${plat === 'tiktok' ? `
+                  <span class="stat-chip">${ICONS.views} ${escapeHtml(post.views)} views</span>
+                  <span class="stat-chip">${ICONS.like} ${escapeHtml(post.likes)}</span>
+                  <span class="stat-chip">${ICONS.reply} ${escapeHtml(post.replies)}</span>
+                  <span class="stat-chip">${ICONS.repost} ${escapeHtml(post.reposts)}</span>
+                ` : plat === 'instagram' ? `
+                  <span class="stat-chip">${ICONS.like} ${escapeHtml(post.likes)} likes</span>
+                  <span class="stat-chip">${ICONS.reply} ${escapeHtml(post.replies)} comments</span>
+                ` : `
+                  <span class="stat-chip">${ICONS.reply} ${escapeHtml(post.replies)}</span>
+                  <span class="stat-chip">${ICONS.repost} ${escapeHtml(post.reposts)}</span>
+                  <span class="stat-chip">${ICONS.like} ${escapeHtml(post.likes)}</span>
+                  <span class="stat-chip">${ICONS.views} ${escapeHtml(post.views)}</span>
+                `}
               </div>
               <div class="post-card-actions">
                 <button class="btn btn-sm" data-action="edit">Edit</button>
@@ -1152,70 +1687,136 @@
       return `
         <div class="card">
           <div class="form-title">
-            <span>${editingPost ? 'Edit Post' : `Add Post as ${escapeHtml(profile.username)}`}</span>
+            <span>${editingPost ? `Edit ${pMeta.itemSingular}` : `Add ${pMeta.itemSingular} for ${escapeHtml(profile.username)}`}</span>
             ${editingPost ? '<button type="button" class="btn btn-sm" id="cancel-edit-post">Cancel Edit</button>' : ''}
           </div>
 
           <form id="post-form">
-            <div class="field">
-              <label for="post-text">Post Content</label>
-              <textarea id="post-text" placeholder="What is happening?!">${escapeHtml(formValues.text)}</textarea>
-            </div>
-
-            <div class="form-grid">
+            ${plat !== 'x' ? `
               <div class="field">
-                <label for="post-image">Post Image URL or Upload (optional)</label>
+                <label for="post-image">${imageLabel}</label>
                 <div class="upload-row">
-                  <input type="text" id="post-image" placeholder="https://... or upload" value="${escapeHtml(formValues.image || '')}">
+                  <input type="text" id="post-image" placeholder="https://... (paste image URL or upload)" value="${escapeHtml(formValues.image || '')}">
                   <button type="button" class="btn btn-sm" id="upload-post-img-btn">Upload</button>
                 </div>
                 <div class="post-img-preview ${formValues.image ? '' : 'hidden'}" id="post-img-preview">
-                  <img src="${escapeHtml(formValues.image || '')}" id="post-img-thumb" alt="">
+                  <img src="${escapeHtml(formValues.image || '')}" referrerpolicy="no-referrer" id="post-img-thumb" alt="">
                   <button type="button" class="btn btn-sm" id="clear-post-img">Remove</button>
                 </div>
               </div>
+            ` : ''}
 
-              <div class="field">
-                <label for="post-time">Timestamp Label</label>
-                <input type="text" id="post-time" placeholder="e.g. now, 6h, 2d, Dec 12" value="${escapeHtml(formValues.time)}">
-              </div>
+            <div class="field">
+              <label for="post-text">${textLabel}</label>
+              <textarea id="post-text" placeholder="${textPlaceholder}">${escapeHtml(formValues.text)}</textarea>
             </div>
 
-            <div class="form-grid-4">
-              <div class="field no-mb">
-                <label class="icon-label" for="post-replies">${X_ICONS.reply} Replies</label>
-                <input type="text" id="post-replies" value="${escapeHtml(formValues.replies)}">
+            ${plat === 'x' ? `
+              <div class="form-grid">
+                <div class="field">
+                  <label for="post-image">${imageLabel}</label>
+                  <div class="upload-row">
+                    <input type="text" id="post-image" placeholder="https://... or upload" value="${escapeHtml(formValues.image || '')}">
+                    <button type="button" class="btn btn-sm" id="upload-post-img-btn">Upload</button>
+                  </div>
+                  <div class="post-img-preview ${formValues.image ? '' : 'hidden'}" id="post-img-preview">
+                    <img src="${escapeHtml(formValues.image || '')}" referrerpolicy="no-referrer" id="post-img-thumb" alt="">
+                    <button type="button" class="btn btn-sm" id="clear-post-img">Remove</button>
+                  </div>
+                </div>
+                <div class="field">
+                  <label for="post-time">Timestamp Label</label>
+                  <input type="text" id="post-time" placeholder="e.g. now, 6h, 2d, Nov 26" value="${escapeHtml(formValues.time)}">
+                </div>
               </div>
-              <div class="field no-mb">
-                <label class="icon-label" for="post-reposts">${X_ICONS.repost} Reposts</label>
-                <input type="text" id="post-reposts" value="${escapeHtml(formValues.reposts)}">
+            ` : `
+              <div class="form-grid">
+                <div class="field">
+                  <label for="post-video-url">Video URL (optional .mp4 for playback)</label>
+                  <input type="text" id="post-video-url" placeholder="https://.../video.mp4 (optional)" value="${escapeHtml(formValues.videoUrl || '')}">
+                </div>
+                <div class="field">
+                  <label for="post-time">Timestamp Label</label>
+                  <input type="text" id="post-time" placeholder="e.g. 2h, 3d, Nov 26" value="${escapeHtml(formValues.time)}">
+                </div>
               </div>
-              <div class="field no-mb">
-                <label class="icon-label" for="post-likes">${X_ICONS.like} Likes</label>
-                <input type="text" id="post-likes" value="${escapeHtml(formValues.likes)}">
+            `}
+
+            ${plat === 'instagram' ? `
+              <div class="form-grid-3">
+                <div class="field no-mb">
+                  <label for="post-type">Post Type Badge</label>
+                  <select id="post-type">
+                    <option value="post" ${formValues.postType === 'post' ? 'selected' : ''}>Photo Post</option>
+                    <option value="reel" ${formValues.postType === 'reel' ? 'selected' : ''}>Reel</option>
+                    <option value="carousel" ${formValues.postType === 'carousel' ? 'selected' : ''}>Carousel (Multi-photo)</option>
+                  </select>
+                </div>
+                <div class="field no-mb">
+                  <label class="icon-label" for="post-likes">${ICONS.like} Likes</label>
+                  <input type="text" id="post-likes" placeholder="e.g. 1.2M" value="${escapeHtml(formValues.likes)}">
+                </div>
+                <div class="field no-mb">
+                  <label class="icon-label" for="post-replies">${ICONS.reply} Comments</label>
+                  <input type="text" id="post-replies" placeholder="e.g. 14.5K" value="${escapeHtml(formValues.replies)}">
+                </div>
               </div>
-              <div class="field no-mb">
-                <label class="icon-label" for="post-views">${X_ICONS.views} Views</label>
-                <input type="text" id="post-views" value="${escapeHtml(formValues.views)}">
+            ` : plat === 'tiktok' ? `
+              <div class="form-grid-4">
+                <div class="field no-mb">
+                  <label class="icon-label" for="post-views">${ICONS.views} Views</label>
+                  <input type="text" id="post-views" placeholder="e.g. 4.8M" value="${escapeHtml(formValues.views)}">
+                </div>
+                <div class="field no-mb">
+                  <label class="icon-label" for="post-likes">${ICONS.like} Likes</label>
+                  <input type="text" id="post-likes" placeholder="e.g. 620K" value="${escapeHtml(formValues.likes)}">
+                </div>
+                <div class="field no-mb">
+                  <label class="icon-label" for="post-replies">${ICONS.reply} Comments</label>
+                  <input type="text" id="post-replies" placeholder="e.g. 8,420" value="${escapeHtml(formValues.replies)}">
+                </div>
+                <div class="field no-mb">
+                  <label class="icon-label" for="post-reposts">${ICONS.repost} Shares</label>
+                  <input type="text" id="post-reposts" placeholder="e.g. 21.3K" value="${escapeHtml(formValues.reposts)}">
+                </div>
               </div>
-            </div>
+            ` : `
+              <div class="form-grid-4">
+                <div class="field no-mb">
+                  <label class="icon-label" for="post-replies">${ICONS.reply} Replies</label>
+                  <input type="text" id="post-replies" value="${escapeHtml(formValues.replies)}">
+                </div>
+                <div class="field no-mb">
+                  <label class="icon-label" for="post-reposts">${ICONS.repost} Reposts</label>
+                  <input type="text" id="post-reposts" value="${escapeHtml(formValues.reposts)}">
+                </div>
+                <div class="field no-mb">
+                  <label class="icon-label" for="post-likes">${ICONS.like} Likes</label>
+                  <input type="text" id="post-likes" value="${escapeHtml(formValues.likes)}">
+                </div>
+                <div class="field no-mb">
+                  <label class="icon-label" for="post-views">${ICONS.views} Views</label>
+                  <input type="text" id="post-views" value="${escapeHtml(formValues.views)}">
+                </div>
+              </div>
+            `}
 
             <div class="checkbox-row" style="margin-top:14px;">
               <label class="checkbox-label">
                 <input type="checkbox" id="post-pinned" ${formValues.pinned ? 'checked' : ''}>
-                Pin this post to top of profile
+                Pin this ${pMeta.itemSingular.toLowerCase()} to top of profile
               </label>
             </div>
 
             <div class="form-footer">
-              <button type="submit" class="btn btn-primary">${editingPost ? 'Save Post Changes' : 'Publish Post'}</button>
+              <button type="submit" class="btn btn-primary">${editingPost ? `Save ${pMeta.itemSingular} Changes` : `Publish ${pMeta.itemSingular}`}</button>
             </div>
           </form>
         </div>
 
         <div class="card">
           <div class="form-title">
-            <span>Posts (${profile.posts.length})</span>
+            <span>${pMeta.contentName} (${profile.posts.length})</span>
           </div>
           <div class="posts-list" id="posts-list">
             ${postsHtml}
@@ -1267,19 +1868,26 @@
 
       form.addEventListener('submit', async (e) => {
         e.preventDefault();
+        const val = (id, fallback = '0') => {
+          const el = document.getElementById(id);
+          return el ? (el.value.trim() || fallback) : fallback;
+        };
+
         const payload = {
           text: document.getElementById('post-text').value.trim(),
           image: imgInput.value.trim(),
-          time: document.getElementById('post-time').value.trim() || 'now',
-          replies: document.getElementById('post-replies').value.trim() || '0',
-          reposts: document.getElementById('post-reposts').value.trim() || '0',
-          likes: document.getElementById('post-likes').value.trim() || '0',
-          views: document.getElementById('post-views').value.trim() || '0',
+          videoUrl: document.getElementById('post-video-url') ? document.getElementById('post-video-url').value.trim() : '',
+          postType: document.getElementById('post-type') ? document.getElementById('post-type').value : 'post',
+          time: val('post-time', 'now'),
+          replies: val('post-replies', '0'),
+          reposts: val('post-reposts', '0'),
+          likes: val('post-likes', '0'),
+          views: val('post-views', '0'),
           pinned: document.getElementById('post-pinned').checked,
         };
 
-        if (!payload.text && !payload.image) {
-          showToast('Enter post text or add an image.', true);
+        if (!payload.text && !payload.image && !payload.videoUrl) {
+          showToast('Enter text or add an image/video URL.', true);
           return;
         }
 
@@ -1291,14 +1899,14 @@
             });
             state.editingPostId = null;
             await loadProfiles(true);
-            showToast('Post updated');
+            showToast('Updated successfully');
           } else {
             await api(`/api/profiles/${encodeURIComponent(profile.id)}/posts`, {
               method: 'POST',
               body: JSON.stringify(payload),
             });
             await loadProfiles(true);
-            showToast('Post published');
+            showToast('Published successfully');
           }
         } catch (err) {
           showToast(err.message, true);
@@ -1324,7 +1932,7 @@
                   body: JSON.stringify({ pinned: !post.pinned }),
                 });
                 await loadProfiles(true);
-                showToast(post.pinned ? 'Post unpinned' : 'Post pinned');
+                showToast(post.pinned ? 'Unpinned' : 'Pinned to top');
               } else if (action === 'up' || action === 'down') {
                 const ids = profile.posts.map(p => p.id);
                 const i = ids.indexOf(postId);
@@ -1337,13 +1945,13 @@
                 });
                 await loadProfiles(true);
               } else if (action === 'delete') {
-                if (!confirm('Delete this post?')) return;
+                if (!confirm('Delete this item?')) return;
                 await api(`/api/profiles/${encodeURIComponent(profile.id)}/posts/${encodeURIComponent(postId)}`, {
                   method: 'DELETE',
                 });
                 if (state.editingPostId === postId) state.editingPostId = null;
                 await loadProfiles(true);
-                showToast('Post deleted');
+                showToast('Deleted');
               }
             } catch (err) {
               showToast(err.message, true);
@@ -1353,7 +1961,287 @@
       });
     }
 
+    function formatShortTime(iso) {
+      const d = new Date(iso);
+      if (Number.isNaN(d.getTime())) return '';
+      return d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+    }
+
+    function updateUnreadBadge() {
+      if (state.totalUnread > 0) {
+        inboxUnreadEl.textContent = String(state.totalUnread);
+        inboxUnreadEl.classList.remove('hidden');
+      } else {
+        inboxUnreadEl.classList.add('hidden');
+      }
+      inboxBtn.classList.toggle('btn-primary', state.viewingInbox);
+    }
+
+    async function loadConversations(silent = false) {
+      try {
+        const data = await api('/api/admin/conversations');
+        const prevSig = JSON.stringify(state.conversations.map(c => [c.id, c.messageCount, c.unreadForAdmin, c.updatedAt]));
+        state.conversations = data.conversations || [];
+        state.totalUnread = Number(data.totalUnread || 0);
+        updateUnreadBadge();
+
+        const newSig = JSON.stringify(state.conversations.map(c => [c.id, c.messageCount, c.unreadForAdmin, c.updatedAt]));
+        if (!silent || prevSig !== newSig) {
+          if (state.viewingInbox || state.activeTab === 'messages') {
+            renderConversationListOnly();
+          }
+          // Update Messages subtab unread count if visible
+          const msgTab = workspaceEl.querySelector('.subtab[data-tab="messages"]');
+          if (msgTab && state.selectedProfileId) {
+            const pConvs = state.conversations.filter(c => c.profileId === state.selectedProfileId);
+            const pUnread = pConvs.reduce((s, c) => s + Number(c.unreadForAdmin || 0), 0);
+            msgTab.innerHTML = `Messages (${pConvs.length}) ${pUnread > 0 ? `<span class="unread-badge" style="margin-left:4px;">${pUnread}</span>` : ''}`;
+          }
+        }
+      } catch {
+        // silent retry on poll
+      }
+    }
+
+    async function openConversation(convId, silent = false) {
+      state.selectedConvId = convId;
+      try {
+        const data = await api(`/api/admin/conversations/${encodeURIComponent(convId)}`);
+        const prevCount = state.activeConvData?.conversation?.id === convId
+          ? (state.activeConvData.messages || []).length
+          : -1;
+        const prevLast = state.activeConvData?.messages?.[state.activeConvData.messages.length - 1]?.id;
+        const nextLast = data.messages?.[data.messages.length - 1]?.id;
+
+        state.activeConvData = data;
+        // Mark read in local list immediately
+        const item = state.conversations.find(c => c.id === convId);
+        if (item && item.unreadForAdmin > 0) {
+          state.totalUnread = Math.max(0, state.totalUnread - item.unreadForAdmin);
+          item.unreadForAdmin = 0;
+          updateUnreadBadge();
+        }
+
+        if (!silent) {
+          renderConversationListOnly();
+          renderActiveThreadOnly(true);
+        } else if (prevCount !== data.messages.length || prevLast !== nextLast) {
+          renderActiveThreadOnly(false);
+        }
+      } catch (err) {
+        if (!silent) showToast(err.message, true);
+      }
+    }
+
+    function getScopedConversations(profile) {
+      if (!profile) return state.conversations;
+      return state.conversations.filter(c => c.profileId === profile.id);
+    }
+
+    function renderMessagesShell(profile) {
+      const scoped = getScopedConversations(profile);
+      const title = profile
+        ? `Messages for ${escapeHtml(profile.username)}`
+        : `All Messages Inbox (${scoped.length})`;
+      return `
+        <div class="card">
+          <div class="form-title">
+            <span>${title}</span>
+            ${profile ? `<a href="${profileChatPath(profile)}" target="_blank" class="btn btn-sm">Open Visitor Chat Page ↗</a>` : ''}
+          </div>
+          <div class="inbox-grid">
+            <div class="conv-list" id="conv-list"></div>
+            <div class="conv-thread" id="conv-thread">
+              <div class="empty-box" style="margin:auto;border:none;">Select a conversation to read and reply.</div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderConversationListOnly() {
+      const listEl = document.getElementById('conv-list');
+      if (!listEl) return;
+      const profile = state.viewingInbox ? null : getSelectedProfile();
+      const scoped = getScopedConversations(profile);
+
+      if (scoped.length === 0) {
+        listEl.innerHTML = `<div class="empty-box" style="padding:24px;border:none;">No messages yet.<br><br><small>Click <strong>Message</strong> on any profile page to start a chat, then reply here live.</small></div>`;
+        return;
+      }
+
+      listEl.innerHTML = scoped.map(c => {
+        const isActive = c.id === state.selectedConvId;
+        const pMeta = PLATFORM_META[c.profile.platform] || PLATFORM_META.x;
+        const shortVisitor = c.visitorName && c.visitorName !== 'Guest'
+          ? c.visitorName
+          : `Visitor #${c.visitorId.slice(0, 6)}`;
+        return `
+          <div class="conv-item ${isActive ? 'active' : ''}" data-conv-id="${escapeHtml(c.id)}">
+            <div class="conv-item-top">
+              <div class="conv-item-title">
+                <span class="plat-badge ${escapeHtml(c.profile.platform)}">${pMeta.short}</span>
+                <span>${state.viewingInbox ? escapeHtml(c.profile.username) : escapeHtml(shortVisitor)}</span>
+              </div>
+              ${c.unreadForAdmin > 0 ? `<span class="unread-badge">${c.unreadForAdmin}</span>` : `<span style="font-size:11px;color:var(--muted);">${formatShortTime(c.updatedAt)}</span>`}
+            </div>
+            ${state.viewingInbox ? `<div style="font-size:11.5px;color:var(--muted);margin-bottom:2px;">${escapeHtml(shortVisitor)}</div>` : ''}
+            <div class="conv-item-preview">${c.lastSender === 'profile' ? 'You: ' : ''}${escapeHtml(c.lastMessage)}</div>
+          </div>
+        `;
+      }).join('');
+
+      listEl.querySelectorAll('.conv-item').forEach(el => {
+        el.addEventListener('click', () => openConversation(el.dataset.convId, false));
+      });
+    }
+
+    function renderActiveThreadOnly(forceScroll = false) {
+      const threadEl = document.getElementById('conv-thread');
+      if (!threadEl) return;
+      const data = state.activeConvData;
+      if (!data || data.conversation.id !== state.selectedConvId) {
+        threadEl.innerHTML = `<div class="empty-box" style="margin:auto;border:none;">Select a conversation on the left to read and reply.</div>`;
+        return;
+      }
+
+      const { conversation, profile, messages } = data;
+      const pMeta = PLATFORM_META[profile.platform] || PLATFORM_META.x;
+      const visitorLabel = conversation.visitorName && conversation.visitorName !== 'Guest'
+        ? conversation.visitorName
+        : `Visitor #${conversation.visitorId.slice(0, 6)}`;
+
+      // Preserve current reply draft if user is typing when a live poll arrives
+      const prevDraft = document.getElementById('admin-reply-input')?.value || '';
+      const prevImgDraft = document.getElementById('admin-reply-image')?.value || '';
+      const prevSender = document.getElementById('admin-reply-sender')?.value || 'profile';
+      const hadFocus = document.activeElement && document.activeElement.id === 'admin-reply-input';
+
+      threadEl.innerHTML = `
+        <div class="conv-thread-head">
+          <div>
+            <div style="font-weight:800;font-size:14px;display:flex;align-items:center;gap:6px;">
+              <span>${escapeHtml(visitorLabel)}</span>
+              <span style="color:var(--muted);font-weight:500;">→</span>
+              <span>${escapeHtml(profile.username)}</span>
+              <span class="plat-badge ${escapeHtml(profile.platform)}">${pMeta.label}</span>
+            </div>
+          </div>
+          <div style="display:flex;gap:6px;">
+            <a href="${profileChatPath(profile)}" target="_blank" class="btn btn-sm">Chat Page ↗</a>
+            <button type="button" class="btn btn-sm btn-danger" id="delete-conv-btn">Delete Chat</button>
+          </div>
+        </div>
+
+        <div class="conv-messages" id="conv-messages">
+          ${messages.length === 0 ? '<div class="empty-box" style="border:none;">No messages yet.</div>' : messages.map(m => `
+            <div class="admin-msg ${m.sender === 'profile' ? 'profile' : 'visitor'}">
+              ${m.image ? `<img class="admin-msg-img" src="${escapeHtml(m.image)}" referrerpolicy="no-referrer" alt="">` : ''}
+              ${m.text ? `<div class="admin-msg-bubble">${escapeHtml(m.text)}</div>` : ''}
+              <div class="admin-msg-meta">
+                <span>${m.sender === 'profile' ? escapeHtml(profile.username) : escapeHtml(visitorLabel)} · ${formatShortTime(m.createdAt)}</span>
+                <button type="button" class="admin-msg-del" data-del-msg="${escapeHtml(m.id)}">Delete</button>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+
+        <form class="conv-reply-form" id="admin-reply-form">
+          <div class="conv-reply-row">
+            <select id="admin-reply-sender" title="Send as">
+              <option value="profile" ${prevSender === 'profile' ? 'selected' : ''}>As ${escapeHtml(profile.username)}</option>
+              <option value="visitor" ${prevSender === 'visitor' ? 'selected' : ''}>As Visitor</option>
+            </select>
+            <input type="text" id="admin-reply-input" placeholder="Reply as ${escapeHtml(profile.username)}..." value="${escapeHtml(prevDraft)}" autocomplete="off">
+            <button type="submit" class="btn btn-primary btn-sm">Send</button>
+          </div>
+          <div class="conv-reply-row">
+            <input type="text" id="admin-reply-image" placeholder="Optional image URL..." value="${escapeHtml(prevImgDraft)}" style="font-size:12.5px;padding:6px 12px;">
+            <button type="button" class="btn btn-sm" id="admin-reply-upload">Upload</button>
+          </div>
+        </form>
+      `;
+
+      const msgBox = document.getElementById('conv-messages');
+      if (forceScroll || msgBox) {
+        msgBox.scrollTop = msgBox.scrollHeight;
+      }
+
+      const replyInput = document.getElementById('admin-reply-input');
+      if (hadFocus && replyInput) {
+        replyInput.focus();
+        replyInput.setSelectionRange(replyInput.value.length, replyInput.value.length);
+      }
+
+      document.getElementById('delete-conv-btn').addEventListener('click', async () => {
+        if (!confirm('Delete this entire conversation?')) return;
+        try {
+          await api(`/api/admin/conversations/${encodeURIComponent(conversation.id)}`, { method: 'DELETE' });
+          state.selectedConvId = null;
+          state.activeConvData = null;
+          await loadConversations(false);
+          renderActiveThreadOnly(false);
+          showToast('Conversation deleted');
+        } catch (err) {
+          showToast(err.message, true);
+        }
+      });
+
+      threadEl.querySelectorAll('[data-del-msg]').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          try {
+            await api(`/api/admin/messages/${encodeURIComponent(btn.dataset.delMsg)}`, { method: 'DELETE' });
+            await openConversation(conversation.id, false);
+            await loadConversations(true);
+            showToast('Message deleted');
+          } catch (err) {
+            showToast(err.message, true);
+          }
+        });
+      });
+
+      document.getElementById('admin-reply-upload').addEventListener('click', () => {
+        pickAndUploadImage(url => {
+          document.getElementById('admin-reply-image').value = url;
+        });
+      });
+
+      document.getElementById('admin-reply-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const text = document.getElementById('admin-reply-input').value.trim();
+        const image = document.getElementById('admin-reply-image').value.trim();
+        const sender = document.getElementById('admin-reply-sender').value;
+        if (!text && !image) return;
+        try {
+          await api(`/api/admin/conversations/${encodeURIComponent(conversation.id)}/messages`, {
+            method: 'POST',
+            body: JSON.stringify({ text, image, sender }),
+          });
+          document.getElementById('admin-reply-input').value = '';
+          document.getElementById('admin-reply-image').value = '';
+          await openConversation(conversation.id, false);
+          await loadConversations(true);
+        } catch (err) {
+          showToast(err.message, true);
+        }
+      });
+    }
+
     function renderWorkspace() {
+      updateUnreadBadge();
+
+      if (state.viewingInbox) {
+        workspaceEl.innerHTML = renderMessagesShell(null);
+        renderConversationListOnly();
+        const scoped = getScopedConversations(null);
+        if (!state.selectedConvId && scoped[0]) {
+          openConversation(scoped[0].id, false);
+        } else {
+          renderActiveThreadOnly(true);
+        }
+        return;
+      }
+
       if (state.creatingNew || state.profiles.length === 0) {
         workspaceEl.innerHTML = renderProfileForm(null, true);
         bindProfileForm(null, true);
@@ -1362,41 +2250,56 @@
 
       const profile = getSelectedProfile();
       if (!profile) {
-        workspaceEl.innerHTML = `<div class="empty-box">Select a profile from the left sidebar or create a new one.</div>`;
+        workspaceEl.innerHTML = `<div class="empty-box">Select a profile from the left sidebar or click <strong>+ New Profile</strong>.</div>`;
         return;
       }
 
-      const isDefault = profile.id === state.defaultProfileId;
-      const profilePath = `/@${encodeURIComponent(profile.handle)}`;
+      const plat = profile.platform || 'x';
+      const pMeta = PLATFORM_META[plat] || PLATFORM_META.x;
+      const isDefault = state.defaultProfiles[plat] === profile.id;
+      const profilePath = profileUrlPath(profile);
+      const chatPath = profileChatPath(profile);
       const fullProfileUrl = `${window.location.origin}${profilePath}`;
       const avatarHtml = profile.avatar
-        ? `<img src="${escapeHtml(profile.avatar)}" alt="">`
+        ? `<img src="${escapeHtml(profile.avatar)}" referrerpolicy="no-referrer" alt="">`
         : escapeHtml((profile.name || '?').charAt(0).toUpperCase());
       const badgeHtml = verifiedBadgeHtml(profile, true);
+      const profileConvs = getScopedConversations(profile);
+      const profileUnread = profileConvs.reduce((s, c) => s + Number(c.unreadForAdmin || 0), 0);
 
       workspaceEl.innerHTML = `
         <div class="workspace-header">
           <div class="workspace-identity">
             <div class="mini-avatar" style="width:52px;height:52px;">${avatarHtml}</div>
             <div>
-              <h1>${escapeHtml(profile.name)} ${badgeHtml}</h1>
+              <h1>
+                <span>${escapeHtml(profile.name)}</span>
+                ${badgeHtml}
+                <span class="plat-badge ${escapeHtml(plat)}">${pMeta.label}</span>
+              </h1>
               <div class="sub">${escapeHtml(profile.username)} · <a href="${profilePath}" target="_blank" style="color:var(--blue);">${escapeHtml(profilePath)}</a></div>
             </div>
           </div>
           <div class="workspace-actions">
             <a href="${profilePath}" target="_blank" class="btn btn-light btn-sm">Open Profile ↗</a>
+            <a href="${chatPath}" target="_blank" class="btn btn-sm">Chat Page ↗</a>
             <button class="btn btn-sm" id="copy-link-btn">Copy Link</button>
-            ${isDefault ? '<span class="pill" style="padding:6px 12px;font-size:12px;">Default Profile</span>' : '<button class="btn btn-sm" id="set-default-btn">Set as Default</button>'}
+            ${isDefault ? `<span class="pill" style="padding:6px 12px;font-size:12px;">Default ${pMeta.label}</span>` : '<button class="btn btn-sm" id="set-default-btn">Set as Default</button>'}
             <button class="btn btn-sm btn-danger" id="delete-profile-btn">Delete</button>
           </div>
         </div>
 
         <div class="subtabs">
-          <button class="subtab ${state.activeTab === 'posts' ? 'active' : ''}" data-tab="posts">Posts (${profile.posts.length})</button>
+          <button class="subtab ${state.activeTab === 'posts' ? 'active' : ''}" data-tab="posts">${pMeta.contentName} (${profile.posts.length})</button>
+          <button class="subtab ${state.activeTab === 'messages' ? 'active' : ''}" data-tab="messages">Messages (${profileConvs.length}) ${profileUnread > 0 ? `<span class="unread-badge" style="margin-left:4px;">${profileUnread}</span>` : ''}</button>
           <button class="subtab ${state.activeTab === 'settings' ? 'active' : ''}" data-tab="settings">Profile Settings</button>
         </div>
 
-        ${state.activeTab === 'posts' ? renderPostsManager(profile) : renderProfileForm(profile, false)}
+        ${state.activeTab === 'posts'
+          ? renderPostsManager(profile)
+          : state.activeTab === 'messages'
+          ? renderMessagesShell(profile)
+          : renderProfileForm(profile, false)}
       `;
 
       document.getElementById('copy-link-btn').addEventListener('click', async () => {
@@ -1414,7 +2317,7 @@
           try {
             await api(`/api/profiles/${encodeURIComponent(profile.id)}/default`, { method: 'POST' });
             await loadProfiles(true);
-            showToast(`${profile.username} is now the default profile`);
+            showToast(`${profile.username} is now the default ${pMeta.label} profile`);
           } catch (err) {
             showToast(err.message, true);
           }
@@ -1422,7 +2325,7 @@
       }
 
       document.getElementById('delete-profile-btn').addEventListener('click', async () => {
-        if (!confirm(`Delete profile ${profile.username} and all its posts?`)) return;
+        if (!confirm(`Delete ${pMeta.label} profile ${profile.username} and all its ${pMeta.contentName.toLowerCase()}?`)) return;
         try {
           await api(`/api/profiles/${encodeURIComponent(profile.id)}`, { method: 'DELETE' });
           state.editingPostId = null;
@@ -1443,6 +2346,13 @@
 
       if (state.activeTab === 'posts') {
         bindPostsManager(profile);
+      } else if (state.activeTab === 'messages') {
+        renderConversationListOnly();
+        if (profileConvs.length > 0 && (!state.selectedConvId || !profileConvs.some(c => c.id === state.selectedConvId))) {
+          openConversation(profileConvs[0].id, false);
+        } else {
+          renderActiveThreadOnly(true);
+        }
       } else {
         bindProfileForm(profile, false);
       }
@@ -1453,8 +2363,30 @@
       renderWorkspace();
     }
 
+    document.querySelectorAll('#platform-tabs .platform-tab').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.platformFilter = btn.dataset.plat;
+        state.viewingInbox = false;
+        const filtered = getFilteredProfiles();
+        if (!state.creatingNew && !filtered.some(p => p.id === state.selectedProfileId)) {
+          state.selectedProfileId = filtered[0] ? filtered[0].id : null;
+        }
+        renderAll();
+      });
+    });
+
+    inboxBtn.addEventListener('click', async () => {
+      state.viewingInbox = true;
+      state.creatingNew = false;
+      state.editingPostId = null;
+      await loadConversations(false);
+      renderAll();
+    });
+
     newProfileBtn.addEventListener('click', () => {
       state.creatingNew = true;
+      state.viewingInbox = false;
+      state.newPlatform = state.platformFilter === 'all' ? 'x' : state.platformFilter;
       state.editingPostId = null;
       renderAll();
     });
@@ -1465,6 +2397,13 @@
     });
 
     loadProfiles(false);
+    loadConversations(false);
+    setInterval(() => {
+      loadConversations(true);
+      if ((state.viewingInbox || state.activeTab === 'messages') && state.selectedConvId) {
+        openConversation(state.selectedConvId, true);
+      }
+    }, 3000);
   </script>
 </body>
 </html>

@@ -1,0 +1,1017 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Messages</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    :root {
+      --bg: #000000;
+      --surface: #16181c;
+      --border: #2f3336;
+      --text: #e7e9ea;
+      --muted: #71767b;
+      --accent: #1d9bf0;
+      --out-bg: #1d9bf0;
+      --in-bg: #2f3336;
+      --composer-bg: #202327;
+      --composer-border: transparent;
+      --radius-out: 20px 20px 4px 20px;
+      --radius-in: 20px 20px 20px 4px;
+    }
+
+    body[data-platform="instagram"] {
+      --bg: #000000;
+      --surface: #121212;
+      --border: #262626;
+      --text: #f5f5f5;
+      --muted: #a8a8a8;
+      --accent: #0095f6;
+      --out-bg: linear-gradient(135deg, #3797f0 0%, #5b51d8 58%, #833ab4 100%);
+      --in-bg: #262626;
+      --composer-bg: #000000;
+      --composer-border: #363636;
+      --radius-out: 22px;
+      --radius-in: 22px;
+    }
+
+    body[data-platform="tiktok"] {
+      --bg: #121212;
+      --surface: #1c1c1c;
+      --border: rgba(255, 255, 255, 0.1);
+      --text: #ffffff;
+      --muted: rgba(255, 255, 255, 0.6);
+      --accent: #fe2c55;
+      --out-bg: #2c7dff;
+      --in-bg: #262626;
+      --composer-bg: #262626;
+      --composer-border: transparent;
+      --radius-out: 18px 18px 4px 18px;
+      --radius-in: 18px 18px 18px 4px;
+    }
+
+    html, body {
+      height: 100%;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.4;
+      display: flex;
+      justify-content: center;
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    .chat-app {
+      width: 100%;
+      max-width: 600px;
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      background: var(--bg);
+      border-left: 1px solid rgba(255, 255, 255, 0.06);
+      border-right: 1px solid rgba(255, 255, 255, 0.06);
+    }
+
+    @media (max-width: 600px) {
+      .chat-app {
+        border-left: none;
+        border-right: none;
+      }
+    }
+
+    /* Header */
+    .chat-header {
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border);
+      background: rgba(0, 0, 0, 0.85);
+      backdrop-filter: blur(12px);
+    }
+
+    body[data-platform="tiktok"] .chat-header {
+      background: rgba(18, 18, 18, 0.92);
+    }
+
+    .header-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .icon-btn {
+      background: transparent;
+      border: none;
+      color: var(--text);
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: background 0.15s;
+    }
+
+    .icon-btn:hover {
+      background: rgba(255, 255, 255, 0.08);
+    }
+
+    .icon-btn svg {
+      width: 22px;
+      height: 22px;
+      display: block;
+    }
+
+    .header-profile {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .header-avatar {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background: #2f3336;
+      overflow: hidden;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 15px;
+      position: relative;
+    }
+
+    .header-avatar img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .header-meta {
+      min-width: 0;
+    }
+
+    .header-name {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 15px;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .header-sub {
+      font-size: 12.5px;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+
+    .verified {
+      display: inline-flex;
+      align-items: center;
+      flex-shrink: 0;
+      color: #1d9bf0;
+    }
+
+    .verified svg {
+      width: 16px;
+      height: 16px;
+      fill: currentColor;
+      display: block;
+    }
+
+    .verified.gold { color: #e2b719; }
+    .verified.gray { color: #829aab; }
+    .verified.ig { color: #0095f6; }
+
+    /* Scrollable Thread */
+    .chat-scroll {
+      flex: 1;
+      overflow-y: auto;
+      padding: 16px 14px 12px;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Profile Intro Banner */
+    .intro-card {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      padding: 20px 16px 26px;
+      margin-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    body[data-platform="instagram"] .intro-card,
+    body[data-platform="tiktok"] .intro-card {
+      border-bottom: none;
+      padding-bottom: 20px;
+    }
+
+    .intro-avatar {
+      width: 72px;
+      height: 72px;
+      border-radius: 50%;
+      background: #2f3336;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 28px;
+      font-weight: 800;
+      margin-bottom: 10px;
+    }
+
+    .intro-avatar img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .intro-name {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 17px;
+      font-weight: 800;
+    }
+
+    .intro-handle {
+      font-size: 14px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .intro-bio {
+      font-size: 14px;
+      margin-top: 8px;
+      max-width: 380px;
+      white-space: pre-wrap;
+    }
+
+    .intro-stats {
+      font-size: 13px;
+      color: var(--muted);
+      margin-top: 8px;
+    }
+
+    .view-profile-pill {
+      margin-top: 12px;
+      background: #262626;
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 700;
+      padding: 7px 16px;
+      border-radius: 8px;
+      display: inline-block;
+    }
+
+    .view-profile-pill:hover {
+      background: #333;
+    }
+
+    /* Messages List */
+    .messages-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-top: auto;
+    }
+
+    .time-divider {
+      text-align: center;
+      font-size: 12px;
+      color: var(--muted);
+      margin: 14px 0 6px;
+    }
+
+    .msg-row {
+      display: flex;
+      align-items: flex-end;
+      gap: 8px;
+      max-width: 100%;
+    }
+
+    .msg-row.outgoing {
+      justify-content: flex-end;
+    }
+
+    .msg-row.incoming {
+      justify-content: flex-start;
+    }
+
+    .msg-mini-avatar {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: #2f3336;
+      overflow: hidden;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .msg-mini-avatar img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .msg-mini-avatar.spacer {
+      visibility: hidden;
+    }
+
+    .msg-col {
+      display: flex;
+      flex-direction: column;
+      max-width: 76%;
+    }
+
+    .msg-row.outgoing .msg-col {
+      align-items: flex-end;
+    }
+
+    .msg-row.incoming .msg-col {
+      align-items: flex-start;
+    }
+
+    .msg-bubble {
+      padding: 10px 14px;
+      font-size: 15px;
+      line-height: 1.38;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .msg-row.outgoing .msg-bubble {
+      background: var(--out-bg);
+      color: #ffffff;
+      border-radius: var(--radius-out);
+    }
+
+    .msg-row.incoming .msg-bubble {
+      background: var(--in-bg);
+      color: var(--text);
+      border-radius: var(--radius-in);
+    }
+
+    .msg-image {
+      max-width: 240px;
+      max-height: 280px;
+      border-radius: 16px;
+      display: block;
+      margin-bottom: 4px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .msg-stamp {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 3px;
+      padding: 0 4px;
+    }
+
+    /* Composer */
+    .composer-wrap {
+      flex-shrink: 0;
+      padding: 10px 12px calc(10px + env(safe-area-inset-bottom));
+      border-top: 1px solid var(--border);
+      background: var(--bg);
+    }
+
+    .image-url-bar {
+      display: none;
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+
+    .image-url-bar.show {
+      display: flex;
+    }
+
+    .image-url-bar input {
+      flex: 1;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 7px 12px;
+      color: var(--text);
+      font-size: 13px;
+      outline: none;
+    }
+
+    .composer-pill {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--composer-bg);
+      border: 1px solid var(--composer-border);
+      border-radius: 9999px;
+      padding: 6px 8px 6px 10px;
+    }
+
+    .ig-cam-dot {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      background: #0095f6;
+      color: #fff;
+      border: none;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    body[data-platform="instagram"] .ig-cam-dot {
+      display: inline-flex;
+    }
+
+    body[data-platform="instagram"] .x-photo-btn {
+      display: none;
+    }
+
+    .x-photo-btn {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      background: transparent;
+      color: var(--accent);
+      border: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    body[data-platform="tiktok"] .x-photo-btn {
+      color: var(--muted);
+    }
+
+    .x-photo-btn svg,
+    .ig-cam-dot svg {
+      width: 19px;
+      height: 19px;
+      display: block;
+    }
+
+    .composer-input {
+      flex: 1;
+      background: transparent;
+      border: none;
+      color: var(--text);
+      font-size: 15px;
+      font-family: inherit;
+      outline: none;
+      padding: 6px 4px;
+      min-width: 0;
+    }
+
+    .composer-input::placeholder {
+      color: var(--muted);
+    }
+
+    .send-btn {
+      background: transparent;
+      border: none;
+      color: var(--accent);
+      font-weight: 700;
+      font-size: 14px;
+      padding: 6px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      transition: opacity 0.15s, transform 0.1s;
+    }
+
+    .send-btn:disabled {
+      opacity: 0.4;
+      cursor: default;
+    }
+
+    .send-btn svg {
+      width: 20px;
+      height: 20px;
+      fill: currentColor;
+      display: block;
+    }
+
+    body[data-platform="tiktok"] .send-btn {
+      background: var(--accent);
+      color: #fff;
+      width: 34px;
+      height: 34px;
+      padding: 0;
+    }
+
+    body[data-platform="tiktok"] .send-btn svg {
+      width: 17px;
+      height: 17px;
+    }
+
+    .toast {
+      position: fixed;
+      top: 66px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(38, 38, 38, 0.95);
+      color: #fff;
+      padding: 8px 16px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s;
+      z-index: 100;
+    }
+
+    .toast.show {
+      opacity: 1;
+    }
+  </style>
+</head>
+<body data-platform="x">
+  <div class="chat-app">
+    <header class="chat-header">
+      <div class="header-left">
+        <a class="icon-btn" id="back-link" href="/" aria-label="Back to profile">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5"/><path d="M12 19l-7-7 7-7"/></svg>
+        </a>
+        <a class="header-profile" id="header-profile-link" href="/">
+          <div class="header-avatar" id="header-avatar"></div>
+          <div class="header-meta">
+            <div class="header-name" id="header-name">Loading...</div>
+            <div class="header-sub" id="header-sub"></div>
+          </div>
+        </a>
+      </div>
+      <div class="header-right" id="header-right"></div>
+    </header>
+
+    <div class="chat-scroll" id="chat-scroll">
+      <div class="intro-card" id="intro-card">
+        <div class="intro-avatar" id="intro-avatar"></div>
+        <div class="intro-name" id="intro-name"></div>
+        <div class="intro-handle" id="intro-handle"></div>
+        <div class="intro-bio" id="intro-bio"></div>
+        <div class="intro-stats" id="intro-stats"></div>
+        <a class="view-profile-pill" id="intro-profile-btn" href="/" style="display:none;">View profile</a>
+      </div>
+      <div class="messages-list" id="messages-list"></div>
+    </div>
+
+    <div class="composer-wrap">
+      <div class="image-url-bar" id="image-url-bar">
+        <input type="text" id="chat-image-url" placeholder="Paste image URL to attach (optional)...">
+        <button type="button" class="icon-btn" id="close-img-bar" style="width:30px;height:30px;font-size:15px;">✕</button>
+      </div>
+      <form class="composer-pill" id="chat-form">
+        <button type="button" class="ig-cam-dot" id="ig-photo-btn" title="Attach image URL" aria-label="Attach image">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+        </button>
+        <button type="button" class="x-photo-btn" id="x-photo-btn" title="Attach image URL" aria-label="Attach image">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+        </button>
+        <input type="text" class="composer-input" id="chat-input" autocomplete="off" placeholder="Start a new message">
+        <button type="submit" class="send-btn" id="send-btn" aria-label="Send">
+          <svg viewBox="0 0 24 24"><path d="M2.504 21.866l.526-2.108C3.04 19.719 4 15.823 4 12s-.96-7.719-.97-7.757l-.527-2.109L22.236 12 2.504 21.866zM5.981 13c-.072 1.962-.34 3.833-.583 5.183L17.764 12 5.398 5.818c.242 1.349.51 3.221.583 5.183H10v2H5.981z"/></svg>
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const BADGES = {
+      x: '<svg viewBox="0 0 22 22"><path d="M20.396 11c-.018-.646-.215-1.275-.57-1.816-.354-.54-.852-.972-1.438-1.246.223-.607.27-1.264.14-1.897-.131-.634-.437-1.218-.882-1.687-.47-.445-1.053-.75-1.687-.882-.633-.13-1.29-.083-1.897.14-.273-.587-.704-1.086-1.245-1.44S11.647 1.62 11 1.604c-.646.017-1.273.213-1.813.568s-.969.854-1.24 1.44c-.608-.223-1.267-.272-1.902-.14-.635.13-1.22.436-1.69.882-.445.47-.749 1.055-.878 1.688-.13.633-.08 1.29.144 1.896-.587.274-1.087.705-1.443 1.245-.356.54-.555 1.17-.574 1.817.02.647.218 1.276.574 1.817.356.54.856.972 1.443 1.245-.224.606-.274 1.263-.144 1.896.13.634.433 1.218.877 1.688.47.443 1.054.747 1.687.878.633.132 1.29.084 1.897-.136.274.586.705 1.084 1.246 1.439.54.354 1.17.551 1.816.569.647-.016 1.276-.213 1.817-.567s.972-.854 1.245-1.44c.604.239 1.266.296 1.903.164.636-.132 1.22-.447 1.68-.907.46-.46.776-1.044.908-1.681s.075-1.299-.165-1.903c.586-.274 1.084-.705 1.439-1.246.354-.54.551-1.17.569-1.816zM9.662 14.85l-3.429-3.428 1.293-1.302 2.072 2.072 4.4-4.794 1.347 1.246z"></path></svg>',
+      instagram: '<svg viewBox="0 0 40 40"><path d="M19.998 3.094 14.638 0l-2.972 5.15H5.432v6.354L0 14.64 3.094 20 0 25.359l5.432 3.137v5.905h5.975L14.638 40l5.36-3.094L25.358 40l3.232-5.6h6.162v-6.01L40 25.359 36.905 20 40 14.641l-5.248-3.03v-6.46h-6.419L25.358 0l-5.36 3.094Zm7.415 11.225 2.254 2.287-11.43 11.5-6.835-6.93 2.244-2.258 4.587 4.581 9.18-9.18Z" fill-rule="evenodd"></path></svg>',
+      tiktok: '<svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="24" fill="#20D5EC"/><path fill="#FFFFFF" d="M35.4 16.2a2.4 2.4 0 0 0-3.4 0L21.5 26.7l-5.5-5.5a2.4 2.4 0 0 0-3.4 3.4l7.2 7.2a2.4 2.4 0 0 0 3.4 0l12.2-12.2a2.4 2.4 0 0 0 0-3.4Z"/></svg>',
+    };
+
+    const HEADER_RIGHT_ICONS = {
+      x: `<button class="icon-btn" type="button" id="info-btn" title="Conversation info"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="9"/><line x1="12" y1="16" x2="12" y2="12"/><circle cx="12" cy="8.5" r="0.7" fill="currentColor"/></svg></button>`,
+      instagram: `
+        <button class="icon-btn" type="button" id="call-btn" title="Audio call"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg></button>
+        <button class="icon-btn" type="button" id="video-btn" title="Video call"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg></button>
+      `,
+      tiktok: `<button class="icon-btn" type="button" id="more-btn" title="More"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="1.7"/><circle cx="5" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg></button>`,
+    };
+
+    const chatState = {
+      platform: 'x',
+      identifier: 'default',
+      profile: null,
+      conversationId: null,
+      visitorId: null,
+      messages: [],
+      sending: false,
+      pollTimer: null,
+    };
+
+    const toastEl = document.getElementById('toast');
+    let toastTimer = null;
+    function showToast(msg) {
+      toastEl.textContent = msg;
+      toastEl.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2200);
+    }
+
+    function getOrCreateVisitorId() {
+      const key = 'social_studio_visitor_id';
+      let id = localStorage.getItem(key);
+      if (!id) {
+        id = (crypto.randomUUID ? crypto.randomUUID() : 'v-' + Math.random().toString(36).slice(2) + Date.now());
+        localStorage.setItem(key, id);
+      }
+      return id;
+    }
+
+    function parseRoute() {
+      const params = new URLSearchParams(window.location.search);
+      const qPlat = params.get('platform');
+      const qUser = params.get('u') || params.get('user') || params.get('profile');
+      if (qPlat || qUser) {
+        return {
+          platform: (qPlat || 'x').toLowerCase(),
+          identifier: qUser || 'default',
+        };
+      }
+
+      const path = window.location.pathname;
+      const m1 = path.match(/^\/(x|ig|instagram|tt|tiktok)\/@?([^/]+)\/chat\/?$/i);
+      if (m1) {
+        const p = m1[1].toLowerCase();
+        return {
+          platform: p === 'ig' ? 'instagram' : p === 'tt' ? 'tiktok' : p,
+          identifier: decodeURIComponent(m1[2]),
+        };
+      }
+
+      const m2 = path.match(/^\/messages\/(x|ig|instagram|tt|tiktok)\/@?([^/]+)\/?$/i);
+      if (m2) {
+        const p = m2[1].toLowerCase();
+        return {
+          platform: p === 'ig' ? 'instagram' : p === 'tt' ? 'tiktok' : p,
+          identifier: decodeURIComponent(m2[2]),
+        };
+      }
+
+      return { platform: 'x', identifier: 'default' };
+    }
+
+    function profileBackUrl(profile) {
+      const h = encodeURIComponent(profile.handle);
+      if (profile.platform === 'instagram') return `/ig/@${h}`;
+      if (profile.platform === 'tiktok') return `/tt/@${h}`;
+      return `/@${h}`;
+    }
+
+    function badgeEl(profile) {
+      if (!profile.verified) return null;
+      const span = document.createElement('span');
+      const cls = ['verified'];
+      if (profile.platform === 'instagram') cls.push('ig');
+      else if (profile.platform === 'x' && profile.badgeColor && profile.badgeColor !== 'blue') cls.push(profile.badgeColor);
+      span.className = cls.join(' ');
+      span.innerHTML = BADGES[profile.platform] || BADGES.x;
+      return span;
+    }
+
+    function setAvatar(el, profile) {
+      el.innerHTML = '';
+      if (profile.avatar) {
+        const img = document.createElement('img');
+        img.src = profile.avatar;
+        img.referrerPolicy = 'no-referrer';
+        img.alt = profile.name;
+        img.onerror = () => {
+          el.textContent = (profile.name || '?').charAt(0).toUpperCase();
+        };
+        el.appendChild(img);
+      } else {
+        el.textContent = (profile.name || '?').charAt(0).toUpperCase();
+      }
+    }
+
+    function formatTime(iso) {
+      const d = new Date(iso);
+      if (Number.isNaN(d.getTime())) return '';
+      return d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+    }
+
+    function formatDateHeading(iso) {
+      const d = new Date(iso);
+      if (Number.isNaN(d.getTime())) return '';
+      const today = new Date();
+      const sameDay = d.toDateString() === today.toDateString();
+      const timeStr = d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+      if (sameDay) return `Today, ${timeStr}`;
+      return d.toLocaleDateString([], { month: 'short', day: 'numeric' }) + `, ${timeStr}`;
+    }
+
+    function applyPlatformChrome(profile) {
+      const plat = profile.platform || 'x';
+      document.body.setAttribute('data-platform', plat);
+
+      const backUrl = profileBackUrl(profile);
+      document.getElementById('back-link').href = backUrl;
+      document.getElementById('header-profile-link').href = backUrl;
+      document.getElementById('intro-profile-btn').href = backUrl;
+
+      // Header
+      setAvatar(document.getElementById('header-avatar'), profile);
+      const hName = document.getElementById('header-name');
+      hName.innerHTML = '';
+      hName.appendChild(document.createTextNode(profile.name));
+      const b1 = badgeEl(profile);
+      if (b1) hName.appendChild(b1);
+
+      document.getElementById('header-sub').textContent =
+        plat === 'instagram' ? 'Active now' : profile.username;
+
+      document.getElementById('header-right').innerHTML = HEADER_RIGHT_ICONS[plat] || '';
+      document.querySelectorAll('#header-right button').forEach(btn => {
+        btn.addEventListener('click', () => showToast('Direct messaging only'));
+      });
+
+      // Intro card
+      setAvatar(document.getElementById('intro-avatar'), profile);
+      const iName = document.getElementById('intro-name');
+      iName.innerHTML = '';
+      iName.appendChild(document.createTextNode(profile.name));
+      const b2 = badgeEl(profile);
+      if (b2) iName.appendChild(b2);
+
+      document.getElementById('intro-handle').textContent =
+        plat === 'instagram' ? `${profile.handle} · Instagram` : profile.username;
+
+      document.getElementById('intro-bio').textContent = plat === 'x' ? (profile.bio || '') : '';
+
+      const statsEl = document.getElementById('intro-stats');
+      if (plat === 'x') {
+        const parts = [];
+        if (profile.joined) parts.push(profile.joined.toLowerCase().startsWith('joined') ? profile.joined : `Joined ${profile.joined}`);
+        parts.push(`${profile.followers || '0'} Followers`);
+        statsEl.textContent = parts.join(' · ');
+      } else if (plat === 'instagram') {
+        const postCnt = profile.postsCount || String(profile.actualPostsCount || 0);
+        statsEl.textContent = `${profile.followers || '0'} followers · ${postCnt} posts`;
+      } else {
+        statsEl.textContent = `${profile.followers || '0'} Followers · ${profile.likesCount || '0'} Likes`;
+      }
+
+      document.getElementById('intro-profile-btn').style.display = plat === 'x' ? 'none' : 'inline-block';
+
+      // Composer styling
+      const inputEl = document.getElementById('chat-input');
+      const sendBtn = document.getElementById('send-btn');
+      if (plat === 'instagram') {
+        inputEl.placeholder = 'Message...';
+        sendBtn.textContent = 'Send';
+        document.title = `${profile.name} • Instagram Direct`;
+      } else if (plat === 'tiktok') {
+        inputEl.placeholder = 'Send a message...';
+        sendBtn.innerHTML = '<svg viewBox="0 0 24 24"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>';
+        document.title = `${profile.name} | TikTok Messages`;
+      } else {
+        inputEl.placeholder = 'Start a new message';
+        sendBtn.innerHTML = '<svg viewBox="0 0 24 24"><path d="M2.504 21.866l.526-2.108C3.04 19.719 4 15.823 4 12s-.96-7.719-.97-7.757l-.527-2.109L22.236 12 2.504 21.866zM5.981 13c-.072 1.962-.34 3.833-.583 5.183L17.764 12 5.398 5.818c.242 1.349.51 3.221.583 5.183H10v2H5.981z"/></svg>';
+        document.title = `${profile.name} (${profile.username}) / Messages`;
+      }
+    }
+
+    function renderMessages(forceScroll = false) {
+      const scrollEl = document.getElementById('chat-scroll');
+      const nearBottom = scrollEl.scrollHeight - scrollEl.scrollTop - scrollEl.clientHeight < 110;
+
+      const list = document.getElementById('messages-list');
+      list.innerHTML = '';
+
+      const msgs = chatState.messages || [];
+      let lastTimeMs = 0;
+
+      msgs.forEach((m, idx) => {
+        const tMs = new Date(m.createdAt).getTime() || 0;
+        if (idx === 0 || tMs - lastTimeMs > 20 * 60 * 1000) {
+          const div = document.createElement('div');
+          div.className = 'time-divider';
+          div.textContent = formatDateHeading(m.createdAt);
+          list.appendChild(div);
+        }
+        lastTimeMs = tMs;
+
+        const isOutgoing = m.sender === 'visitor';
+        const nextMsg = msgs[idx + 1];
+        const isLastInGroup = !nextMsg || nextMsg.sender !== m.sender;
+
+        const row = document.createElement('div');
+        row.className = 'msg-row ' + (isOutgoing ? 'outgoing' : 'incoming');
+
+        if (!isOutgoing) {
+          const av = document.createElement('div');
+          av.className = 'msg-mini-avatar' + (isLastInGroup ? '' : ' spacer');
+          if (isLastInGroup && chatState.profile) {
+            setAvatar(av, chatState.profile);
+          }
+          row.appendChild(av);
+        }
+
+        const col = document.createElement('div');
+        col.className = 'msg-col';
+
+        if (m.image) {
+          const img = document.createElement('img');
+          img.className = 'msg-image';
+          img.src = m.image;
+          img.referrerPolicy = 'no-referrer';
+          img.alt = 'Shared photo';
+          col.appendChild(img);
+        }
+
+        if (m.text) {
+          const bubble = document.createElement('div');
+          bubble.className = 'msg-bubble';
+          bubble.textContent = m.text;
+          col.appendChild(bubble);
+        }
+
+        if (isLastInGroup) {
+          const stamp = document.createElement('div');
+          stamp.className = 'msg-stamp';
+          stamp.textContent = isOutgoing ? `${formatTime(m.createdAt)} · Sent` : formatTime(m.createdAt);
+          col.appendChild(stamp);
+        }
+
+        row.appendChild(col);
+        list.appendChild(row);
+      });
+
+      if (forceScroll || nearBottom) {
+        scrollEl.scrollTop = scrollEl.scrollHeight;
+      }
+    }
+
+    async function pollMessages() {
+      if (!chatState.conversationId || !chatState.visitorId) return;
+      try {
+        const res = await fetch(
+          `/api/chat/session/${encodeURIComponent(chatState.conversationId)}?visitorId=${encodeURIComponent(chatState.visitorId)}`
+        );
+        if (!res.ok) return;
+        const data = await res.json();
+        const incoming = data.messages || [];
+        const prevLast = chatState.messages[chatState.messages.length - 1]?.id;
+        const newLast = incoming[incoming.length - 1]?.id;
+        if (incoming.length !== chatState.messages.length || prevLast !== newLast) {
+          chatState.messages = incoming;
+          renderMessages(false);
+        }
+      } catch {
+        // silent poll retry
+      }
+    }
+
+    async function initChat() {
+      const route = parseRoute();
+      chatState.platform = route.platform;
+      chatState.identifier = route.identifier;
+      chatState.visitorId = getOrCreateVisitorId();
+
+      document.body.setAttribute('data-platform', chatState.platform);
+
+      try {
+        const res = await fetch('/api/chat/session', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            platform: chatState.platform,
+            identifier: chatState.identifier,
+            visitorId: chatState.visitorId,
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          document.getElementById('header-name').textContent = 'Account not found';
+          showToast(data.error || 'Could not start chat');
+          return;
+        }
+        chatState.profile = data.profile;
+        chatState.conversationId = data.conversation.id;
+        chatState.messages = data.messages || [];
+
+        applyPlatformChrome(chatState.profile);
+        renderMessages(true);
+
+        chatState.pollTimer = setInterval(pollMessages, 2500);
+      } catch (err) {
+        console.error(err);
+        showToast('Failed to load chat');
+      }
+    }
+
+    const imgBar = document.getElementById('image-url-bar');
+    const imgInput = document.getElementById('chat-image-url');
+    const chatInput = document.getElementById('chat-input');
+
+    ['x-photo-btn', 'ig-photo-btn'].forEach(id => {
+      document.getElementById(id).addEventListener('click', () => {
+        imgBar.classList.toggle('show');
+        if (imgBar.classList.contains('show')) imgInput.focus();
+      });
+    });
+
+    document.getElementById('close-img-bar').addEventListener('click', () => {
+      imgInput.value = '';
+      imgBar.classList.remove('show');
+    });
+
+    document.getElementById('chat-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (chatState.sending || !chatState.conversationId) return;
+
+      const text = chatInput.value.trim();
+      const image = imgInput.value.trim();
+      if (!text && !image) return;
+
+      chatState.sending = true;
+      document.getElementById('send-btn').disabled = true;
+
+      try {
+        const res = await fetch(`/api/chat/session/${encodeURIComponent(chatState.conversationId)}/messages`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            visitorId: chatState.visitorId,
+            text,
+            image,
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          showToast(data.error || 'Could not send message');
+          return;
+        }
+        chatInput.value = '';
+        imgInput.value = '';
+        imgBar.classList.remove('show');
+        chatState.messages.push(data.message);
+        renderMessages(true);
+      } catch (err) {
+        showToast('Network error sending message');
+      } finally {
+        chatState.sending = false;
+        document.getElementById('send-btn').disabled = false;
+        chatInput.focus();
+      }
+    });
+
+    initChat();
+  </script>
+</body>
+</html>
