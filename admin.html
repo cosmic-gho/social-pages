@@ -1930,7 +1930,7 @@
       const igAutoBtn = document.getElementById('ig-autofill-btn');
       const igAutoInput = document.getElementById('ig-autofill-url');
       if (igAutoBtn && igAutoInput) {
-        igAutoBtn.addEventListener('click', async () => {
+        const runIgPostAutofill = async () => {
           const url = igAutoInput.value.trim();
           if (!url) {
             showToast('Paste a public Instagram Post or Reel URL first.', true);
@@ -1954,14 +1954,18 @@
             if (typeEl && data.postType) typeEl.value = data.postType;
             const likesEl = document.getElementById('post-likes');
             if (likesEl && data.likes) likesEl.value = data.likes;
-            showToast(data.imageFound ? 'Auto-filled post details!' : 'Fetched caption/type (add image URL manually if needed)');
+            const repliesEl = document.getElementById('post-replies');
+            if (repliesEl && data.comments) repliesEl.value = data.comments;
+            showToast(data.imageFound ? 'Auto-filled post details!' : 'Fetched partial details (post may be private or restricted)');
           } catch (err) {
             showToast(err.message, true);
           } finally {
             igAutoBtn.disabled = false;
             igAutoBtn.textContent = 'Auto-Fill';
           }
-        });
+        };
+        igAutoBtn.addEventListener('click', runIgPostAutofill);
+        igAutoInput.addEventListener('paste', () => setTimeout(runIgPostAutofill, 80));
       }
 
       document.getElementById('upload-post-img-btn').addEventListener('click', () => {
@@ -2472,7 +2476,7 @@
       const stAutoBtn = document.getElementById('story-ig-autofill-btn');
       const stAutoIn = document.getElementById('story-ig-autofill');
       if (stAutoBtn && stAutoIn) {
-        stAutoBtn.addEventListener('click', async () => {
+        const runStoryAutofill = async () => {
           const url = stAutoIn.value.trim();
           if (!url) return showToast('Paste a public Instagram Post/Reel URL first.', true);
           stAutoBtn.disabled = true;
@@ -2494,7 +2498,9 @@
             stAutoBtn.disabled = false;
             stAutoBtn.textContent = 'Auto-Fill';
           }
-        });
+        };
+        stAutoBtn.addEventListener('click', runStoryAutofill);
+        stAutoIn.addEventListener('paste', () => setTimeout(runStoryAutofill, 80));
       }
 
       document.getElementById('upload-story-img-btn').addEventListener('click', () => {
@@ -2878,7 +2884,7 @@
 
       const hsAutoBtn = document.getElementById('hs-ig-autofill-btn');
       const hsAutoIn = document.getElementById('hs-ig-autofill');
-      hsAutoBtn.addEventListener('click', async () => {
+      const runHsAutofill = async () => {
         const url = hsAutoIn.value.trim();
         if (!url) return showToast('Paste a public Instagram Post/Reel URL first.', true);
         hsAutoBtn.disabled = true;
@@ -2900,7 +2906,9 @@
           hsAutoBtn.disabled = false;
           hsAutoBtn.textContent = 'Auto-Fill';
         }
-      });
+      };
+      hsAutoBtn.addEventListener('click', runHsAutofill);
+      hsAutoIn.addEventListener('paste', () => setTimeout(runHsAutofill, 80));
 
       const cancelSlideBtn = document.getElementById('cancel-edit-hslide');
       if (cancelSlideBtn) {

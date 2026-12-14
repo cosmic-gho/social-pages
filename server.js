@@ -245,20 +245,32 @@ app.delete('/api/profiles/:id/highlights/:highlightId/slides/:slideId', asyncHan
 
 // --- Instagram Public Post/Reel Auto-Fill + Non-Expiring Image Proxy ---
 
-const IG_UA =
-  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36';
 const IG_MEDIA_CACHE = new Map();
 const IG_MEDIA_TTL_MS = 30 * 60 * 1000;
 const IG_MEDIA_MAX = 150;
 
 function decodeHtml(str) {
   return String(str || '')
+    .replace(/&#x([0-9a-f]+);/gi, (_, hex) => String.fromCodePoint(parseInt(hex, 16)))
+    .replace(/&#(\d+);/g, (_, dec) => String.fromCodePoint(parseInt(dec, 10)))
     .replace(/&amp;/g, '&')
     .replace(/&quot;/g, '"')
-    .replace(/&#39;/g, "'")
+    .replace(/&apos;/g, "'")
     .replace(/&lt;/g, '<')
     .replace(/&gt;/g, '>')
+    .replace(/&nbsp;/g, ' ')
     .replace(/\\u0026/g, '&');
+}
+
+function formatCompactCount(raw) {
+  const clean = String(raw || '').trim();
+  if (!clean) return '';
+  if (/[KMB]$/i.test(clean)) return clean.toUpperCase();
+  const num = Number(clean.replace(/,/g, ''));
+  if (!Number.isFinite(num)) return clean;
+  if (num >= 1_000_000) return (num / 1_000_000).toFixed(1).replace(/\.0$/, '') + 'M';
+  if (num >= 10_000) return (num / 1_000).toFixed(1).replace(/\.0$/, '') + 'K';
+  return num.toLocaleString('en-US');
 }
 
 function parseInstagramPostUrl(rawUrl) {
@@ -277,11 +289,11 @@ function parseInstagramPostUrl(rawUrl) {
 
 async function fetchIgEmbedDetails(type, shortcode) {
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 8000);
+  const timer = setTimeout(() => controller.abort(), 10000);
   let html = '';
   try {
     const res = await fetch(`https://www.instagram.com/${type}/${shortcode}/embed/captioned/`, {
-      headers: { 'User-Agent': IG_UA, 'Accept-Language': 'en-US,en;q=0.9' },
+      headers: { 'Accept-Language': 'en-US,en;q=0.9' },
       signal: controller.signal,
     });
     if (!res.ok) return null;
@@ -297,15 +309,20 @@ async function fetchIgEmbedDetails(type, shortcode) {
   const rawImageUrl = imgMatch && imgMatch[1] ? decodeHtml(imgMatch[1]) : '';
 
   let caption = '';
-  const capMatch = html.match(/<div class="Caption"[^>]*>([\s\S]*?)<\/div>/i);
+  const capMatch = html.match(/<div class="Caption"[^>]*>([\s\S]*?)<\/div>\s*<\/div>/i) ||
+    html.match(/<div class="Caption"[^>]*>([\s\S]*?)<div class="Footer"/i) ||
+    html.match(/<div class="Caption"[^>]*>([\s\S]*?)<\/div>/i);
   if (capMatch && capMatch[1]) {
     caption = decodeHtml(
       capMatch[1]
         .replace(/<a[^>]*class="CaptionUsername"[^>]*>[\s\S]*?<\/a>/i, '')
         .replace(/<div class="CaptionComments"[\s\S]*$/i, '')
+        .replace(/<a[^>]*>View all [\s\S]*?<\/a>/gi, '')
         .replace(/<br\s*\/?>/gi, '\n')
         .replace(/<[^>]+>/g, ' ')
-        .replace(/\s+\n/g, '\n')
+        .replace(/[ \t]+\n/g, '\n')
+        .replace(/\n[ \t]+/g, '\n')
+        .replace(/\n{3,}/g, '\n\n')
         .replace(/[ \t]{2,}/g, ' ')
         .trim()
     ).slice(0, 2000);
@@ -316,15 +333,21 @@ async function fetchIgEmbedDetails(type, shortcode) {
     html.match(/class="SocialProof"[^>]*>[\s\S]*?([\d.,]+[KMB]?)\s+likes?/i) ||
     html.match(/([\d.,]+[KMB]?)\s+likes/i);
   if (likesMatch && likesMatch[1]) {
-    likes = likesMatch[1].trim();
+    likes = formatCompactCount(likesMatch[1]);
+  }
+
+  let comments = '';
+  const commMatch = html.match(/View all\s+([\d.,]+[KMB]?)\s+comments?/i);
+  if (commMatch && commMatch[1]) {
+    comments = formatCompactCount(commMatch[1]);
   }
 
   let postType = type === 'reel' || type === 'tv' ? 'reel' : 'post';
-  if (postType === 'post' && (/Sidecar/i.test(html) || /RightChevron/i.test(html))) {
+  if (postType === 'post' && (/"isSidecar"\s*:\s*true/i.test(html) || /class="[^"]*RightChevron/i.test(html))) {
     postType = 'carousel';
   }
 
-  return { rawImageUrl, caption, likes, postType };
+  return { rawImageUrl, caption, likes, comments, postType };
 }
 
 // Admin-only Auto-Fill endpoint for public Instagram Post/Reel URLs
@@ -350,6 +373,7 @@ app.post('/api/ig-autofill', asyncHandler(async (req, res) => {
     imageFound: Boolean(details.rawImageUrl),
     caption: details.caption,
     likes: details.likes,
+    comments: details.comments,
     postType: details.postType,
     shortcode: parsed.shortcode,
     canonicalUrl: parsed.canonicalUrl,
@@ -378,13 +402,10 @@ app.get('/api/ig-media/:type/:shortcode', asyncHandler(async (req, res) => {
   }
 
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 8000);
+  const timer = setTimeout(() => controller.abort(), 10000);
   let imgRes;
   try {
-    imgRes = await fetch(details.rawImageUrl, {
-      headers: { 'User-Agent': IG_UA },
-      signal: controller.signal,
-    });
+    imgRes = await fetch(details.rawImageUrl, { signal: controller.signal });
   } finally {
     clearTimeout(timer);
   }
