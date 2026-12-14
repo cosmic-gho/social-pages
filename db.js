@@ -113,6 +113,28 @@ function normalizePost(post) {
   };
 }
 
+function normalizeStory(story) {
+  const rawDur = Number(story.duration);
+  const duration = Number.isFinite(rawDur) && rawDur >= 2 && rawDur <= 60 ? Math.round(rawDur) : 5;
+  return {
+    id: String(story.id || crypto.randomUUID()),
+    image: String(story.image || '').trim().slice(0, 2000),
+    videoUrl: String(story.videoUrl ?? story.video_url ?? '').trim().slice(0, 2000),
+    caption: String(story.caption || '').slice(0, 500),
+    time: String(story.time || '1h').trim().slice(0, 40) || '1h',
+    duration,
+  };
+}
+
+function normalizeHighlight(highlight) {
+  return {
+    id: String(highlight.id || crypto.randomUUID()),
+    title: String(highlight.title || 'Highlight').trim().slice(0, 40) || 'Highlight',
+    cover: String(highlight.cover || '').trim().slice(0, 2000),
+    slides: Array.isArray(highlight.slides) ? highlight.slides.map(normalizeStory) : [],
+  };
+}
+
 function normalizeProfile(profile) {
   const platform = normalizePlatform(profile.platform);
   const handle = sanitizeHandle(profile.handle || profile.username || profile.id || 'user');
@@ -140,6 +162,8 @@ function normalizeProfile(profile) {
     verified: Boolean(profile.verified),
     badgeColor,
     posts: Array.isArray(profile.posts) ? profile.posts.map(normalizePost) : [],
+    stories: Array.isArray(profile.stories) ? profile.stories.map(normalizeStory) : [],
+    highlights: Array.isArray(profile.highlights) ? profile.highlights.map(normalizeHighlight) : [],
   };
 }
 
@@ -191,7 +215,7 @@ function createPgPool() {
   });
 }
 
-function mapProfileRow(row, posts = []) {
+function mapProfileRow(row, posts = [], stories = [], highlights = []) {
   return {
     id: row.id,
     platform: normalizePlatform(row.platform),
@@ -212,6 +236,28 @@ function mapProfileRow(row, posts = []) {
     verified: Boolean(row.verified),
     badgeColor: row.badge_color || 'blue',
     posts,
+    stories,
+    highlights,
+  };
+}
+
+function mapHighlightRow(row, slides = []) {
+  return {
+    id: row.id,
+    title: row.title || 'Highlight',
+    cover: row.cover || '',
+    slides,
+  };
+}
+
+function mapStoryRow(row) {
+  return {
+    id: row.id,
+    image: row.image || '',
+    videoUrl: row.video_url || '',
+    caption: row.caption || '',
+    time: row.time || '1h',
+    duration: Number(row.duration) || 5,
   };
 }
 
@@ -295,6 +341,48 @@ async function pgInit() {
 
     CREATE INDEX IF NOT EXISTS posts_profile_pos_idx
       ON posts (profile_id, position ASC, created_at DESC);
+
+    CREATE TABLE IF NOT EXISTS stories (
+      id TEXT PRIMARY KEY,
+      profile_id TEXT NOT NULL REFERENCES profiles(id) ON DELETE CASCADE,
+      image TEXT NOT NULL DEFAULT '',
+      video_url TEXT NOT NULL DEFAULT '',
+      caption TEXT NOT NULL DEFAULT '',
+      time TEXT NOT NULL DEFAULT '1h',
+      duration INTEGER NOT NULL DEFAULT 5,
+      position INTEGER NOT NULL DEFAULT 0,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+
+    CREATE INDEX IF NOT EXISTS stories_profile_pos_idx
+      ON stories (profile_id, position ASC, created_at ASC);
+
+    CREATE TABLE IF NOT EXISTS highlights (
+      id TEXT PRIMARY KEY,
+      profile_id TEXT NOT NULL REFERENCES profiles(id) ON DELETE CASCADE,
+      title TEXT NOT NULL DEFAULT 'Highlight',
+      cover TEXT NOT NULL DEFAULT '',
+      position INTEGER NOT NULL DEFAULT 0,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+
+    CREATE INDEX IF NOT EXISTS highlights_profile_pos_idx
+      ON highlights (profile_id, position ASC, created_at ASC);
+
+    CREATE TABLE IF NOT EXISTS highlight_slides (
+      id TEXT PRIMARY KEY,
+      highlight_id TEXT NOT NULL REFERENCES highlights(id) ON DELETE CASCADE,
+      image TEXT NOT NULL DEFAULT '',
+      video_url TEXT NOT NULL DEFAULT '',
+      caption TEXT NOT NULL DEFAULT '',
+      time TEXT NOT NULL DEFAULT '',
+      duration INTEGER NOT NULL DEFAULT 5,
+      position INTEGER NOT NULL DEFAULT 0,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+
+    CREATE INDEX IF NOT EXISTS highlight_slides_pos_idx
+      ON highlight_slides (highlight_id, position ASC, created_at ASC);
 
     CREATE TABLE IF NOT EXISTS conversations (
       id TEXT PRIMARY KEY,
@@ -398,24 +486,50 @@ async function pgSetDefaultId(platform, profileId, clientOrPool = pool) {
 
 async function pgGetAllData(platformFilter = null) {
   const plat = platformFilter ? normalizePlatform(platformFilter) : null;
-  const [profilesRes, postsRes, rawDefaults] = await Promise.all([
+  const [profilesRes, postsRes, storiesRes, highlightsRes, hSlidesRes, rawDefaults] = await Promise.all([
     plat
       ? pool.query('SELECT * FROM profiles WHERE platform = $1 ORDER BY created_at DESC', [plat])
       : pool.query('SELECT * FROM profiles ORDER BY created_at DESC'),
     pool.query('SELECT * FROM posts ORDER BY position ASC, created_at DESC'),
+    pool.query('SELECT * FROM stories ORDER BY position ASC, created_at ASC'),
+    pool.query('SELECT * FROM highlights ORDER BY position ASC, created_at ASC'),
+    pool.query('SELECT * FROM highlight_slides ORDER BY position ASC, created_at ASC'),
     pgGetDefaultIds(),
   ]);
 
   const postsByProfile = new Map();
   for (const row of postsRes.rows) {
-    if (!postsByProfile.has(row.profile_id)) {
-      postsByProfile.set(row.profile_id, []);
-    }
+    if (!postsByProfile.has(row.profile_id)) postsByProfile.set(row.profile_id, []);
     postsByProfile.get(row.profile_id).push(mapPostRow(row));
   }
 
+  const storiesByProfile = new Map();
+  for (const row of storiesRes.rows) {
+    if (!storiesByProfile.has(row.profile_id)) storiesByProfile.set(row.profile_id, []);
+    storiesByProfile.get(row.profile_id).push(mapStoryRow(row));
+  }
+
+  const slidesByHighlight = new Map();
+  for (const row of hSlidesRes.rows) {
+    if (!slidesByHighlight.has(row.highlight_id)) slidesByHighlight.set(row.highlight_id, []);
+    slidesByHighlight.get(row.highlight_id).push(mapStoryRow(row));
+  }
+
+  const highlightsByProfile = new Map();
+  for (const row of highlightsRes.rows) {
+    if (!highlightsByProfile.has(row.profile_id)) highlightsByProfile.set(row.profile_id, []);
+    highlightsByProfile.get(row.profile_id).push(
+      mapHighlightRow(row, slidesByHighlight.get(row.id) || [])
+    );
+  }
+
   const profiles = profilesRes.rows.map((row) =>
-    mapProfileRow(row, postsByProfile.get(row.id) || [])
+    mapProfileRow(
+      row,
+      postsByProfile.get(row.id) || [],
+      storiesByProfile.get(row.id) || [],
+      highlightsByProfile.get(row.id) || []
+    )
   );
 
   const defaultProfiles = { x: null, instagram: null, tiktok: null };
@@ -434,6 +548,25 @@ async function pgGetAllData(platformFilter = null) {
     defaultProfiles,
     profiles,
   };
+}
+
+async function pgLoadProfileHighlights(profileId) {
+  const [hRes, sRes] = await Promise.all([
+    pool.query('SELECT * FROM highlights WHERE profile_id = $1 ORDER BY position ASC, created_at ASC', [profileId]),
+    pool.query(
+      `SELECT hs.* FROM highlight_slides hs
+       JOIN highlights h ON h.id = hs.highlight_id
+       WHERE h.profile_id = $1
+       ORDER BY hs.position ASC, hs.created_at ASC`,
+      [profileId]
+    ),
+  ]);
+  const slidesByH = new Map();
+  for (const row of sRes.rows) {
+    if (!slidesByH.has(row.highlight_id)) slidesByH.set(row.highlight_id, []);
+    slidesByH.get(row.highlight_id).push(mapStoryRow(row));
+  }
+  return hRes.rows.map((row) => mapHighlightRow(row, slidesByH.get(row.id) || []));
 }
 
 async function pgGetProfile(identifier, platform = 'x') {
@@ -468,13 +601,25 @@ async function pgGetProfile(identifier, platform = 'x') {
 
   if (!profileRow) return null;
 
-  const postsRes = await pool.query(
-    'SELECT * FROM posts WHERE profile_id = $1 ORDER BY position ASC, created_at DESC',
-    [profileRow.id]
-  );
+  const [postsRes, storiesRes, highlights] = await Promise.all([
+    pool.query(
+      'SELECT * FROM posts WHERE profile_id = $1 ORDER BY position ASC, created_at DESC',
+      [profileRow.id]
+    ),
+    pool.query(
+      'SELECT * FROM stories WHERE profile_id = $1 ORDER BY position ASC, created_at ASC',
+      [profileRow.id]
+    ),
+    pgLoadProfileHighlights(profileRow.id),
+  ]);
 
   return {
-    profile: mapProfileRow(profileRow, postsRes.rows.map(mapPostRow)),
+    profile: mapProfileRow(
+      profileRow,
+      postsRes.rows.map(mapPostRow),
+      storiesRes.rows.map(mapStoryRow),
+      highlights
+    ),
     isDefault: profileRow.id === defaultId,
   };
 }
@@ -614,11 +759,14 @@ async function pgUpdateProfile(id, body) {
     await pgSetDefaultId(platform, id);
   }
 
-  const postsRes = await pool.query(
-    'SELECT * FROM posts WHERE profile_id = $1 ORDER BY position ASC, created_at DESC',
-    [id]
-  );
+  const [postsRes, storiesRes, highlights] = await Promise.all([
+    pool.query('SELECT * FROM posts WHERE profile_id = $1 ORDER BY position ASC, created_at DESC', [id]),
+    pool.query('SELECT * FROM stories WHERE profile_id = $1 ORDER BY position ASC, created_at ASC', [id]),
+    pgLoadProfileHighlights(id),
+  ]);
   updated.posts = postsRes.rows.map(mapPostRow);
+  updated.stories = storiesRes.rows.map(mapStoryRow);
+  updated.highlights = highlights;
 
   return { profile: updated, defaultProfileId: defaults.x, defaultProfiles: defaults };
 }
@@ -1115,6 +1263,290 @@ async function pgDeleteMessage(messageId) {
   return { deleted: true };
 }
 
+// --- Stories (PostgreSQL) ---
+
+async function pgCreateStory(profileId, body) {
+  const profRes = await pool.query('SELECT id FROM profiles WHERE id = $1 LIMIT 1', [profileId]);
+  if (profRes.rows.length === 0) throw httpError(404, 'Profile not found.');
+
+  const image = String(body.image || '').trim();
+  const videoUrl = String(body.videoUrl || '').trim();
+  const caption = String(body.caption || '').trim();
+  if (!image && !videoUrl && !caption) {
+    throw httpError(400, 'Story image, video URL, or caption is required.');
+  }
+
+  const story = normalizeStory({
+    id: crypto.randomUUID(),
+    image,
+    videoUrl,
+    caption,
+    time: body.time || '1h',
+    duration: body.duration ?? 5,
+  });
+
+  const posRes = await pool.query(
+    'SELECT COALESCE(MAX(position), -1) AS max_pos FROM stories WHERE profile_id = $1',
+    [profileId]
+  );
+  const position = Number(posRes.rows[0].max_pos) + 1;
+
+  await pool.query(
+    `INSERT INTO stories (id, profile_id, image, video_url, caption, time, duration, position)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8)`,
+    [story.id, profileId, story.image, story.videoUrl, story.caption, story.time, story.duration, position]
+  );
+
+  return { story };
+}
+
+async function pgUpdateStory(profileId, storyId, body) {
+  const existingRes = await pool.query(
+    'SELECT * FROM stories WHERE id = $1 AND profile_id = $2 LIMIT 1',
+    [storyId, profileId]
+  );
+  if (existingRes.rows.length === 0) throw httpError(404, 'Story not found.');
+
+  const existing = mapStoryRow(existingRes.rows[0]);
+  const updated = normalizeStory({
+    ...existing,
+    image: body.image !== undefined ? body.image : existing.image,
+    videoUrl: body.videoUrl !== undefined ? body.videoUrl : existing.videoUrl,
+    caption: body.caption !== undefined ? body.caption : existing.caption,
+    time: body.time !== undefined ? body.time : existing.time,
+    duration: body.duration !== undefined ? body.duration : existing.duration,
+  });
+  if (!updated.image && !updated.videoUrl && !updated.caption) {
+    throw httpError(400, 'Story image, video URL, or caption is required.');
+  }
+
+  await pool.query(
+    `UPDATE stories SET image = $3, video_url = $4, caption = $5, time = $6, duration = $7
+     WHERE id = $1 AND profile_id = $2`,
+    [storyId, profileId, updated.image, updated.videoUrl, updated.caption, updated.time, updated.duration]
+  );
+
+  return { story: updated };
+}
+
+async function pgReorderStories(profileId, storyIds) {
+  if (!Array.isArray(storyIds)) throw httpError(400, 'storyIds array is required.');
+  const profRes = await pool.query('SELECT id FROM profiles WHERE id = $1 LIMIT 1', [profileId]);
+  if (profRes.rows.length === 0) throw httpError(404, 'Profile not found.');
+
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    for (let i = 0; i < storyIds.length; i++) {
+      await client.query(
+        'UPDATE stories SET position = $1 WHERE id = $2 AND profile_id = $3',
+        [i, String(storyIds[i]), profileId]
+      );
+    }
+    await client.query('COMMIT');
+  } catch (err) {
+    await client.query('ROLLBACK');
+    throw err;
+  } finally {
+    client.release();
+  }
+
+  const res = await pool.query(
+    'SELECT * FROM stories WHERE profile_id = $1 ORDER BY position ASC, created_at ASC',
+    [profileId]
+  );
+  return { stories: res.rows.map(mapStoryRow) };
+}
+
+async function pgDeleteStory(profileId, storyId) {
+  const res = await pool.query(
+    'DELETE FROM stories WHERE id = $1 AND profile_id = $2 RETURNING id',
+    [storyId, profileId]
+  );
+  if (res.rows.length === 0) throw httpError(404, 'Story not found.');
+  return { deleted: true };
+}
+
+// --- Highlights (PostgreSQL) ---
+
+async function pgCreateHighlight(profileId, body) {
+  const profRes = await pool.query('SELECT id FROM profiles WHERE id = $1 LIMIT 1', [profileId]);
+  if (profRes.rows.length === 0) throw httpError(404, 'Profile not found.');
+
+  const title = String(body.title || '').trim().slice(0, 40);
+  if (!title) throw httpError(400, 'Highlight title is required.');
+  const cover = String(body.cover || '').trim().slice(0, 2000);
+
+  const id = crypto.randomUUID();
+  const posRes = await pool.query(
+    'SELECT COALESCE(MAX(position), -1) AS max_pos FROM highlights WHERE profile_id = $1',
+    [profileId]
+  );
+  const position = Number(posRes.rows[0].max_pos) + 1;
+
+  await pool.query(
+    `INSERT INTO highlights (id, profile_id, title, cover, position) VALUES ($1,$2,$3,$4,$5)`,
+    [id, profileId, title, cover, position]
+  );
+  return { highlight: { id, title, cover, slides: [] } };
+}
+
+async function pgUpdateHighlight(profileId, highlightId, body) {
+  const existingRes = await pool.query(
+    'SELECT * FROM highlights WHERE id = $1 AND profile_id = $2 LIMIT 1',
+    [highlightId, profileId]
+  );
+  if (existingRes.rows.length === 0) throw httpError(404, 'Highlight not found.');
+  const existing = existingRes.rows[0];
+  const title = body.title !== undefined ? String(body.title).trim().slice(0, 40) : existing.title;
+  if (!title) throw httpError(400, 'Highlight title is required.');
+  const cover = body.cover !== undefined ? String(body.cover).trim().slice(0, 2000) : existing.cover;
+
+  await pool.query(
+    'UPDATE highlights SET title = $3, cover = $4 WHERE id = $1 AND profile_id = $2',
+    [highlightId, profileId, title, cover]
+  );
+  const slidesRes = await pool.query(
+    'SELECT * FROM highlight_slides WHERE highlight_id = $1 ORDER BY position ASC, created_at ASC',
+    [highlightId]
+  );
+  return { highlight: { id: highlightId, title, cover, slides: slidesRes.rows.map(mapStoryRow) } };
+}
+
+async function pgReorderHighlights(profileId, highlightIds) {
+  if (!Array.isArray(highlightIds)) throw httpError(400, 'highlightIds array is required.');
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    for (let i = 0; i < highlightIds.length; i++) {
+      await client.query(
+        'UPDATE highlights SET position = $1 WHERE id = $2 AND profile_id = $3',
+        [i, String(highlightIds[i]), profileId]
+      );
+    }
+    await client.query('COMMIT');
+  } catch (err) {
+    await client.query('ROLLBACK');
+    throw err;
+  } finally {
+    client.release();
+  }
+  return { highlights: await pgLoadProfileHighlights(profileId) };
+}
+
+async function pgDeleteHighlight(profileId, highlightId) {
+  const res = await pool.query(
+    'DELETE FROM highlights WHERE id = $1 AND profile_id = $2 RETURNING id',
+    [highlightId, profileId]
+  );
+  if (res.rows.length === 0) throw httpError(404, 'Highlight not found.');
+  return { deleted: true };
+}
+
+async function pgCreateHighlightSlide(profileId, highlightId, body) {
+  const hRes = await pool.query(
+    'SELECT id FROM highlights WHERE id = $1 AND profile_id = $2 LIMIT 1',
+    [highlightId, profileId]
+  );
+  if (hRes.rows.length === 0) throw httpError(404, 'Highlight not found.');
+
+  const slide = normalizeStory({
+    id: crypto.randomUUID(),
+    image: body.image || '',
+    videoUrl: body.videoUrl || '',
+    caption: body.caption || '',
+    time: body.time || '',
+    duration: body.duration ?? 5,
+  });
+  if (!slide.image && !slide.videoUrl && !slide.caption) {
+    throw httpError(400, 'Slide image, video URL, or caption is required.');
+  }
+
+  const posRes = await pool.query(
+    'SELECT COALESCE(MAX(position), -1) AS max_pos FROM highlight_slides WHERE highlight_id = $1',
+    [highlightId]
+  );
+  const position = Number(posRes.rows[0].max_pos) + 1;
+
+  await pool.query(
+    `INSERT INTO highlight_slides (id, highlight_id, image, video_url, caption, time, duration, position)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8)`,
+    [slide.id, highlightId, slide.image, slide.videoUrl, slide.caption, slide.time, slide.duration, position]
+  );
+  return { slide };
+}
+
+async function pgUpdateHighlightSlide(profileId, highlightId, slideId, body) {
+  const existingRes = await pool.query(
+    `SELECT hs.* FROM highlight_slides hs
+     JOIN highlights h ON h.id = hs.highlight_id
+     WHERE hs.id = $1 AND hs.highlight_id = $2 AND h.profile_id = $3 LIMIT 1`,
+    [slideId, highlightId, profileId]
+  );
+  if (existingRes.rows.length === 0) throw httpError(404, 'Highlight slide not found.');
+  const existing = mapStoryRow(existingRes.rows[0]);
+  const updated = normalizeStory({
+    ...existing,
+    image: body.image !== undefined ? body.image : existing.image,
+    videoUrl: body.videoUrl !== undefined ? body.videoUrl : existing.videoUrl,
+    caption: body.caption !== undefined ? body.caption : existing.caption,
+    time: body.time !== undefined ? body.time : existing.time,
+    duration: body.duration !== undefined ? body.duration : existing.duration,
+  });
+  if (!updated.image && !updated.videoUrl && !updated.caption) {
+    throw httpError(400, 'Slide image, video URL, or caption is required.');
+  }
+  await pool.query(
+    `UPDATE highlight_slides SET image = $3, video_url = $4, caption = $5, time = $6, duration = $7
+     WHERE id = $1 AND highlight_id = $2`,
+    [slideId, highlightId, updated.image, updated.videoUrl, updated.caption, updated.time, updated.duration]
+  );
+  return { slide: updated };
+}
+
+async function pgReorderHighlightSlides(profileId, highlightId, slideIds) {
+  if (!Array.isArray(slideIds)) throw httpError(400, 'slideIds array is required.');
+  const hRes = await pool.query(
+    'SELECT id FROM highlights WHERE id = $1 AND profile_id = $2 LIMIT 1',
+    [highlightId, profileId]
+  );
+  if (hRes.rows.length === 0) throw httpError(404, 'Highlight not found.');
+
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    for (let i = 0; i < slideIds.length; i++) {
+      await client.query(
+        'UPDATE highlight_slides SET position = $1 WHERE id = $2 AND highlight_id = $3',
+        [i, String(slideIds[i]), highlightId]
+      );
+    }
+    await client.query('COMMIT');
+  } catch (err) {
+    await client.query('ROLLBACK');
+    throw err;
+  } finally {
+    client.release();
+  }
+  const res = await pool.query(
+    'SELECT * FROM highlight_slides WHERE highlight_id = $1 ORDER BY position ASC, created_at ASC',
+    [highlightId]
+  );
+  return { slides: res.rows.map(mapStoryRow) };
+}
+
+async function pgDeleteHighlightSlide(profileId, highlightId, slideId) {
+  const res = await pool.query(
+    `DELETE FROM highlight_slides hs
+     USING highlights h
+     WHERE hs.highlight_id = h.id AND hs.id = $1 AND hs.highlight_id = $2 AND h.profile_id = $3
+     RETURNING hs.id`,
+    [slideId, highlightId, profileId]
+  );
+  if (res.rows.length === 0) throw httpError(404, 'Highlight slide not found.');
+  return { deleted: true };
+}
+
 // ============================================================================
 // Local JSON File Fallback (when DATABASE_URL is not set)
 // ============================================================================
@@ -1305,6 +1737,8 @@ const jsonStore = {
       verified: body.verified !== undefined ? Boolean(body.verified) : existing.verified,
       badgeColor: body.badgeColor !== undefined ? body.badgeColor : existing.badgeColor,
       posts: existing.posts,
+      stories: existing.stories || [],
+      highlights: existing.highlights || [],
     });
     data.profiles[index] = updated;
     if (body.isDefault) {
@@ -1594,6 +2028,217 @@ const jsonStore = {
     }
     throw httpError(404, 'Message not found.');
   },
+  async createStory(profileId, body) {
+    const data = jsonRead();
+    const profile = data.profiles.find((p) => p.id === profileId);
+    if (!profile) throw httpError(404, 'Profile not found.');
+    const story = normalizeStory({
+      id: crypto.randomUUID(),
+      image: body.image || '',
+      videoUrl: body.videoUrl || '',
+      caption: body.caption || '',
+      time: body.time || '1h',
+      duration: body.duration ?? 5,
+    });
+    if (!story.image && !story.videoUrl && !story.caption) {
+      throw httpError(400, 'Story image, video URL, or caption is required.');
+    }
+    profile.stories = profile.stories || [];
+    profile.stories.push(story);
+    jsonWrite(data);
+    return { story };
+  },
+  async updateStory(profileId, storyId, body) {
+    const data = jsonRead();
+    const profile = data.profiles.find((p) => p.id === profileId);
+    if (!profile) throw httpError(404, 'Profile not found.');
+    profile.stories = profile.stories || [];
+    const idx = profile.stories.findIndex((s) => s.id === storyId);
+    if (idx === -1) throw httpError(404, 'Story not found.');
+    const existing = profile.stories[idx];
+    const updated = normalizeStory({
+      ...existing,
+      image: body.image !== undefined ? body.image : existing.image,
+      videoUrl: body.videoUrl !== undefined ? body.videoUrl : existing.videoUrl,
+      caption: body.caption !== undefined ? body.caption : existing.caption,
+      time: body.time !== undefined ? body.time : existing.time,
+      duration: body.duration !== undefined ? body.duration : existing.duration,
+    });
+    if (!updated.image && !updated.videoUrl && !updated.caption) {
+      throw httpError(400, 'Story image, video URL, or caption is required.');
+    }
+    profile.stories[idx] = updated;
+    jsonWrite(data);
+    return { story: updated };
+  },
+  async reorderStories(profileId, storyIds) {
+    if (!Array.isArray(storyIds)) throw httpError(400, 'storyIds array is required.');
+    const data = jsonRead();
+    const profile = data.profiles.find((p) => p.id === profileId);
+    if (!profile) throw httpError(404, 'Profile not found.');
+    const byId = new Map((profile.stories || []).map((s) => [s.id, s]));
+    const reordered = [];
+    for (const sid of storyIds) {
+      if (byId.has(sid)) {
+        reordered.push(byId.get(sid));
+        byId.delete(sid);
+      }
+    }
+    for (const rem of byId.values()) reordered.push(rem);
+    profile.stories = reordered;
+    jsonWrite(data);
+    return { stories: profile.stories };
+  },
+  async deleteStory(profileId, storyId) {
+    const data = jsonRead();
+    const profile = data.profiles.find((p) => p.id === profileId);
+    if (!profile) throw httpError(404, 'Profile not found.');
+    profile.stories = profile.stories || [];
+    const idx = profile.stories.findIndex((s) => s.id === storyId);
+    if (idx === -1) throw httpError(404, 'Story not found.');
+    profile.stories.splice(idx, 1);
+    jsonWrite(data);
+    return { deleted: true };
+  },
+  async createHighlight(profileId, body) {
+    const data = jsonRead();
+    const profile = data.profiles.find((p) => p.id === profileId);
+    if (!profile) throw httpError(404, 'Profile not found.');
+    const title = String(body.title || '').trim().slice(0, 40);
+    if (!title) throw httpError(400, 'Highlight title is required.');
+    const highlight = normalizeHighlight({
+      id: crypto.randomUUID(),
+      title,
+      cover: body.cover || '',
+      slides: [],
+    });
+    profile.highlights = profile.highlights || [];
+    profile.highlights.push(highlight);
+    jsonWrite(data);
+    return { highlight };
+  },
+  async updateHighlight(profileId, highlightId, body) {
+    const data = jsonRead();
+    const profile = data.profiles.find((p) => p.id === profileId);
+    if (!profile) throw httpError(404, 'Profile not found.');
+    const h = (profile.highlights || []).find((x) => x.id === highlightId);
+    if (!h) throw httpError(404, 'Highlight not found.');
+    if (body.title !== undefined) {
+      const t = String(body.title).trim().slice(0, 40);
+      if (!t) throw httpError(400, 'Highlight title is required.');
+      h.title = t;
+    }
+    if (body.cover !== undefined) h.cover = String(body.cover).trim().slice(0, 2000);
+    jsonWrite(data);
+    return { highlight: h };
+  },
+  async reorderHighlights(profileId, highlightIds) {
+    if (!Array.isArray(highlightIds)) throw httpError(400, 'highlightIds array is required.');
+    const data = jsonRead();
+    const profile = data.profiles.find((p) => p.id === profileId);
+    if (!profile) throw httpError(404, 'Profile not found.');
+    const byId = new Map((profile.highlights || []).map((h) => [h.id, h]));
+    const reordered = [];
+    for (const hid of highlightIds) {
+      if (byId.has(hid)) {
+        reordered.push(byId.get(hid));
+        byId.delete(hid);
+      }
+    }
+    for (const rem of byId.values()) reordered.push(rem);
+    profile.highlights = reordered;
+    jsonWrite(data);
+    return { highlights: profile.highlights };
+  },
+  async deleteHighlight(profileId, highlightId) {
+    const data = jsonRead();
+    const profile = data.profiles.find((p) => p.id === profileId);
+    if (!profile) throw httpError(404, 'Profile not found.');
+    profile.highlights = profile.highlights || [];
+    const idx = profile.highlights.findIndex((h) => h.id === highlightId);
+    if (idx === -1) throw httpError(404, 'Highlight not found.');
+    profile.highlights.splice(idx, 1);
+    jsonWrite(data);
+    return { deleted: true };
+  },
+  async createHighlightSlide(profileId, highlightId, body) {
+    const data = jsonRead();
+    const profile = data.profiles.find((p) => p.id === profileId);
+    if (!profile) throw httpError(404, 'Profile not found.');
+    const h = (profile.highlights || []).find((x) => x.id === highlightId);
+    if (!h) throw httpError(404, 'Highlight not found.');
+    const slide = normalizeStory({
+      id: crypto.randomUUID(),
+      image: body.image || '',
+      videoUrl: body.videoUrl || '',
+      caption: body.caption || '',
+      time: body.time || '',
+      duration: body.duration ?? 5,
+    });
+    if (!slide.image && !slide.videoUrl && !slide.caption) {
+      throw httpError(400, 'Slide image, video URL, or caption is required.');
+    }
+    h.slides = h.slides || [];
+    h.slides.push(slide);
+    jsonWrite(data);
+    return { slide };
+  },
+  async updateHighlightSlide(profileId, highlightId, slideId, body) {
+    const data = jsonRead();
+    const profile = data.profiles.find((p) => p.id === profileId);
+    if (!profile) throw httpError(404, 'Profile not found.');
+    const h = (profile.highlights || []).find((x) => x.id === highlightId);
+    if (!h) throw httpError(404, 'Highlight not found.');
+    const idx = (h.slides || []).findIndex((s) => s.id === slideId);
+    if (idx === -1) throw httpError(404, 'Highlight slide not found.');
+    const existing = h.slides[idx];
+    const updated = normalizeStory({
+      ...existing,
+      image: body.image !== undefined ? body.image : existing.image,
+      videoUrl: body.videoUrl !== undefined ? body.videoUrl : existing.videoUrl,
+      caption: body.caption !== undefined ? body.caption : existing.caption,
+      time: body.time !== undefined ? body.time : existing.time,
+      duration: body.duration !== undefined ? body.duration : existing.duration,
+    });
+    if (!updated.image && !updated.videoUrl && !updated.caption) {
+      throw httpError(400, 'Slide image, video URL, or caption is required.');
+    }
+    h.slides[idx] = updated;
+    jsonWrite(data);
+    return { slide: updated };
+  },
+  async reorderHighlightSlides(profileId, highlightId, slideIds) {
+    if (!Array.isArray(slideIds)) throw httpError(400, 'slideIds array is required.');
+    const data = jsonRead();
+    const profile = data.profiles.find((p) => p.id === profileId);
+    if (!profile) throw httpError(404, 'Profile not found.');
+    const h = (profile.highlights || []).find((x) => x.id === highlightId);
+    if (!h) throw httpError(404, 'Highlight not found.');
+    const byId = new Map((h.slides || []).map((s) => [s.id, s]));
+    const reordered = [];
+    for (const sid of slideIds) {
+      if (byId.has(sid)) {
+        reordered.push(byId.get(sid));
+        byId.delete(sid);
+      }
+    }
+    for (const rem of byId.values()) reordered.push(rem);
+    h.slides = reordered;
+    jsonWrite(data);
+    return { slides: h.slides };
+  },
+  async deleteHighlightSlide(profileId, highlightId, slideId) {
+    const data = jsonRead();
+    const profile = data.profiles.find((p) => p.id === profileId);
+    if (!profile) throw httpError(404, 'Profile not found.');
+    const h = (profile.highlights || []).find((x) => x.id === highlightId);
+    if (!h) throw httpError(404, 'Highlight not found.');
+    const idx = (h.slides || []).findIndex((s) => s.id === slideId);
+    if (idx === -1) throw httpError(404, 'Highlight slide not found.');
+    h.slides.splice(idx, 1);
+    jsonWrite(data);
+    return { deleted: true };
+  },
 };
 
 const pgStore = {
@@ -1612,6 +2257,18 @@ const pgStore = {
   updatePost: pgUpdatePost,
   reorderPosts: pgReorderPosts,
   deletePost: pgDeletePost,
+  createStory: pgCreateStory,
+  updateStory: pgUpdateStory,
+  reorderStories: pgReorderStories,
+  deleteStory: pgDeleteStory,
+  createHighlight: pgCreateHighlight,
+  updateHighlight: pgUpdateHighlight,
+  reorderHighlights: pgReorderHighlights,
+  deleteHighlight: pgDeleteHighlight,
+  createHighlightSlide: pgCreateHighlightSlide,
+  updateHighlightSlide: pgUpdateHighlightSlide,
+  reorderHighlightSlides: pgReorderHighlightSlides,
+  deleteHighlightSlide: pgDeleteHighlightSlide,
   getOrCreateConversation: pgGetOrCreateConversation,
   getVisitorConversation: pgGetVisitorConversation,
   sendVisitorMessage: pgSendVisitorMessage,

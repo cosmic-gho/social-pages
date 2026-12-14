@@ -179,6 +179,235 @@ app.delete('/api/profiles/:id/posts/:postId', asyncHandler(async (req, res) => {
   res.json(result);
 }));
 
+// --- Stories API (Instagram) ---
+
+app.post('/api/profiles/:id/stories', asyncHandler(async (req, res) => {
+  const result = await db.createStory(req.params.id, req.body || {});
+  res.status(201).json(result);
+}));
+
+app.put('/api/profiles/:id/stories/:storyId', asyncHandler(async (req, res) => {
+  const result = await db.updateStory(req.params.id, req.params.storyId, req.body || {});
+  res.json(result);
+}));
+
+app.post('/api/profiles/:id/stories/reorder', asyncHandler(async (req, res) => {
+  const result = await db.reorderStories(req.params.id, req.body?.storyIds);
+  res.json(result);
+}));
+
+app.delete('/api/profiles/:id/stories/:storyId', asyncHandler(async (req, res) => {
+  const result = await db.deleteStory(req.params.id, req.params.storyId);
+  res.json(result);
+}));
+
+// --- Highlights API (Instagram) ---
+
+app.post('/api/profiles/:id/highlights', asyncHandler(async (req, res) => {
+  const result = await db.createHighlight(req.params.id, req.body || {});
+  res.status(201).json(result);
+}));
+
+app.put('/api/profiles/:id/highlights/:highlightId', asyncHandler(async (req, res) => {
+  const result = await db.updateHighlight(req.params.id, req.params.highlightId, req.body || {});
+  res.json(result);
+}));
+
+app.post('/api/profiles/:id/highlights/reorder', asyncHandler(async (req, res) => {
+  const result = await db.reorderHighlights(req.params.id, req.body?.highlightIds);
+  res.json(result);
+}));
+
+app.delete('/api/profiles/:id/highlights/:highlightId', asyncHandler(async (req, res) => {
+  const result = await db.deleteHighlight(req.params.id, req.params.highlightId);
+  res.json(result);
+}));
+
+app.post('/api/profiles/:id/highlights/:highlightId/slides', asyncHandler(async (req, res) => {
+  const result = await db.createHighlightSlide(req.params.id, req.params.highlightId, req.body || {});
+  res.status(201).json(result);
+}));
+
+app.put('/api/profiles/:id/highlights/:highlightId/slides/:slideId', asyncHandler(async (req, res) => {
+  const result = await db.updateHighlightSlide(req.params.id, req.params.highlightId, req.params.slideId, req.body || {});
+  res.json(result);
+}));
+
+app.post('/api/profiles/:id/highlights/:highlightId/slides/reorder', asyncHandler(async (req, res) => {
+  const result = await db.reorderHighlightSlides(req.params.id, req.params.highlightId, req.body?.slideIds);
+  res.json(result);
+}));
+
+app.delete('/api/profiles/:id/highlights/:highlightId/slides/:slideId', asyncHandler(async (req, res) => {
+  const result = await db.deleteHighlightSlide(req.params.id, req.params.highlightId, req.params.slideId);
+  res.json(result);
+}));
+
+// --- Instagram Public Post/Reel Auto-Fill + Non-Expiring Image Proxy ---
+
+const IG_UA =
+  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36';
+const IG_MEDIA_CACHE = new Map();
+const IG_MEDIA_TTL_MS = 30 * 60 * 1000;
+const IG_MEDIA_MAX = 150;
+
+function decodeHtml(str) {
+  return String(str || '')
+    .replace(/&amp;/g, '&')
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/\\u0026/g, '&');
+}
+
+function parseInstagramPostUrl(rawUrl) {
+  const clean = String(rawUrl || '').trim();
+  const m = clean.match(/instagram\.com\/(?:[^/]+\/)?(p|reel|reels|tv)\/([A-Za-z0-9_-]{3,40})/i);
+  if (!m) return null;
+  const rawType = m[1].toLowerCase();
+  const type = rawType === 'reels' ? 'reel' : rawType;
+  const shortcode = m[2];
+  return {
+    type,
+    shortcode,
+    canonicalUrl: `https://www.instagram.com/${type}/${shortcode}/`,
+  };
+}
+
+async function fetchIgEmbedDetails(type, shortcode) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 8000);
+  let html = '';
+  try {
+    const res = await fetch(`https://www.instagram.com/${type}/${shortcode}/embed/captioned/`, {
+      headers: { 'User-Agent': IG_UA, 'Accept-Language': 'en-US,en;q=0.9' },
+      signal: controller.signal,
+    });
+    if (!res.ok) return null;
+    html = await res.text();
+  } finally {
+    clearTimeout(timer);
+  }
+
+  const imgMatch =
+    html.match(/<img[^>]*class="[^"]*EmbeddedMediaImage[^"]*"[^>]*src="([^"]+)"/i) ||
+    html.match(/<img[^>]*src="([^"]+)"[^>]*class="[^"]*EmbeddedMediaImage[^"]*"/i) ||
+    html.match(/<meta[^>]*property="og:image"[^>]*content="([^"]+)"/i);
+  const rawImageUrl = imgMatch && imgMatch[1] ? decodeHtml(imgMatch[1]) : '';
+
+  let caption = '';
+  const capMatch = html.match(/<div class="Caption"[^>]*>([\s\S]*?)<\/div>/i);
+  if (capMatch && capMatch[1]) {
+    caption = decodeHtml(
+      capMatch[1]
+        .replace(/<a[^>]*class="CaptionUsername"[^>]*>[\s\S]*?<\/a>/i, '')
+        .replace(/<div class="CaptionComments"[\s\S]*$/i, '')
+        .replace(/<br\s*\/?>/gi, '\n')
+        .replace(/<[^>]+>/g, ' ')
+        .replace(/\s+\n/g, '\n')
+        .replace(/[ \t]{2,}/g, ' ')
+        .trim()
+    ).slice(0, 2000);
+  }
+
+  let likes = '';
+  const likesMatch =
+    html.match(/class="SocialProof"[^>]*>[\s\S]*?([\d.,]+[KMB]?)\s+likes?/i) ||
+    html.match(/([\d.,]+[KMB]?)\s+likes/i);
+  if (likesMatch && likesMatch[1]) {
+    likes = likesMatch[1].trim();
+  }
+
+  let postType = type === 'reel' || type === 'tv' ? 'reel' : 'post';
+  if (postType === 'post' && (/Sidecar/i.test(html) || /RightChevron/i.test(html))) {
+    postType = 'carousel';
+  }
+
+  return { rawImageUrl, caption, likes, postType };
+}
+
+// Admin-only Auto-Fill endpoint for public Instagram Post/Reel URLs
+app.post('/api/ig-autofill', asyncHandler(async (req, res) => {
+  const parsed = parseInstagramPostUrl(req.body?.url);
+  if (!parsed) {
+    return res.status(400).json({
+      error: 'Enter a public Instagram Post or Reel URL (e.g. instagram.com/p/... or instagram.com/reel/...).',
+    });
+  }
+
+  const details = await fetchIgEmbedDetails(parsed.type, parsed.shortcode);
+  if (!details) {
+    return res.status(404).json({ error: 'Could not fetch this Instagram post. Make sure the account is public.' });
+  }
+
+  const proxyImage = details.rawImageUrl
+    ? `/api/ig-media/${parsed.type}/${parsed.shortcode}`
+    : '';
+
+  res.json({
+    image: proxyImage,
+    imageFound: Boolean(details.rawImageUrl),
+    caption: details.caption,
+    likes: details.likes,
+    postType: details.postType,
+    shortcode: parsed.shortcode,
+    canonicalUrl: parsed.canonicalUrl,
+  });
+}));
+
+// Public cached image proxy so imported Instagram photos never expire
+app.get('/api/ig-media/:type/:shortcode', asyncHandler(async (req, res) => {
+  const type = String(req.params.type || '').toLowerCase();
+  const shortcode = String(req.params.shortcode || '');
+  if (!['p', 'reel', 'tv'].includes(type) || !/^[A-Za-z0-9_-]{3,40}$/.test(shortcode)) {
+    return res.status(400).send('Invalid media path');
+  }
+
+  const cacheKey = `${type}/${shortcode}`;
+  const cached = IG_MEDIA_CACHE.get(cacheKey);
+  if (cached && cached.expiresAt > Date.now()) {
+    res.setHeader('Content-Type', cached.contentType);
+    res.setHeader('Cache-Control', 'public, max-age=1800');
+    return res.send(cached.buffer);
+  }
+
+  const details = await fetchIgEmbedDetails(type, shortcode);
+  if (!details || !details.rawImageUrl) {
+    return res.status(404).send('Image unavailable');
+  }
+
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 8000);
+  let imgRes;
+  try {
+    imgRes = await fetch(details.rawImageUrl, {
+      headers: { 'User-Agent': IG_UA },
+      signal: controller.signal,
+    });
+  } finally {
+    clearTimeout(timer);
+  }
+
+  if (!imgRes.ok) return res.status(404).send('Image fetch failed');
+  const contentType = imgRes.headers.get('content-type') || 'image/jpeg';
+  if (!contentType.toLowerCase().startsWith('image/')) return res.status(404).send('Not an image');
+
+  const buffer = Buffer.from(await imgRes.arrayBuffer());
+  if (IG_MEDIA_CACHE.size >= IG_MEDIA_MAX) {
+    IG_MEDIA_CACHE.delete(IG_MEDIA_CACHE.keys().next().value);
+  }
+  IG_MEDIA_CACHE.set(cacheKey, {
+    buffer,
+    contentType,
+    expiresAt: Date.now() + IG_MEDIA_TTL_MS,
+  });
+
+  res.setHeader('Content-Type', contentType);
+  res.setHeader('Cache-Control', 'public, max-age=1800');
+  return res.send(buffer);
+}));
+
 // --- Public Visitor Chat API ---
 
 app.post('/api/chat/session', asyncHandler(async (req, res) => {

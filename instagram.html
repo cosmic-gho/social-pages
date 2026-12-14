@@ -125,8 +125,22 @@
       height: 90px;
       border-radius: 50%;
       padding: 3px;
-      background: linear-gradient(45deg, #f09433 0%, #e6683c 25%, #dc2743 50%, #cc2366 75%, #bc1888 100%);
+      background: #262626;
       flex-shrink: 0;
+      transition: transform 0.15s;
+    }
+
+    .ig-avatar-ring.has-story {
+      background: linear-gradient(45deg, #f09433 0%, #e6683c 25%, #dc2743 50%, #cc2366 75%, #bc1888 100%);
+      cursor: pointer;
+    }
+
+    .ig-avatar-ring.has-story.seen {
+      background: #424242;
+    }
+
+    .ig-avatar-ring.has-story:active {
+      transform: scale(0.96);
     }
 
     .ig-avatar {
@@ -263,6 +277,80 @@
       width: 16px;
       height: 16px;
       fill: currentColor;
+    }
+
+    /* Story Highlights Row */
+    .ig-highlights {
+      display: flex;
+      gap: 16px;
+      overflow-x: auto;
+      padding: 4px 16px 14px;
+      scrollbar-width: none;
+    }
+
+    .ig-highlights::-webkit-scrollbar {
+      display: none;
+    }
+
+    .ig-highlights:empty {
+      display: none;
+    }
+
+    .ig-highlight-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      width: 68px;
+      flex-shrink: 0;
+      cursor: pointer;
+    }
+
+    .ig-highlight-ring {
+      width: 66px;
+      height: 66px;
+      border-radius: 50%;
+      padding: 2.5px;
+      border: 1.5px solid #3a3a3a;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.15s;
+    }
+
+    .ig-highlight-item:active .ig-highlight-ring {
+      transform: scale(0.95);
+    }
+
+    .ig-highlight-cover {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      background: #1d1d1d;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .ig-highlight-cover img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .ig-highlight-title {
+      font-size: 12px;
+      color: var(--text);
+      text-align: center;
+      width: 100%;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
     /* Tabs */
@@ -599,6 +687,354 @@
       cursor: pointer;
       width: 100%;
     }
+
+    /* Full-Screen Instagram Story Viewer */
+    .story-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(12, 12, 12, 0.96);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 950;
+      padding: 12px;
+      user-select: none;
+    }
+
+    .story-overlay.show {
+      display: flex;
+    }
+
+    .story-stage {
+      position: relative;
+      width: 100%;
+      max-width: 410px;
+      height: min(92dvh, 740px);
+      background: #000;
+      border-radius: 14px;
+      overflow: hidden;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.8);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    @media (max-width: 480px) {
+      .story-overlay {
+        padding: 0;
+      }
+      .story-stage {
+        max-width: 100%;
+        height: 100dvh;
+        border-radius: 0;
+      }
+    }
+
+    .story-media {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #000;
+    }
+
+    .story-media img,
+    .story-media video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .story-text-card {
+      width: 100%;
+      height: 100%;
+      padding: 96px 28px 110px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      font-size: 24px;
+      font-weight: 700;
+      line-height: 1.35;
+      color: #fff;
+      background: linear-gradient(135deg, #405de6, #833ab4, #e1306c, #fd1d1d);
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .story-top-scrim {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      padding: 10px 12px 34px;
+      background: linear-gradient(to bottom, rgba(0, 0, 0, 0.72), transparent);
+      z-index: 4;
+    }
+
+    .story-bars {
+      display: flex;
+      gap: 4px;
+      margin-bottom: 10px;
+    }
+
+    .story-bar {
+      flex: 1;
+      height: 2.5px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.34);
+      overflow: hidden;
+    }
+
+    .story-bar-fill {
+      height: 100%;
+      width: 0%;
+      background: #fff;
+    }
+
+    .story-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .story-author {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .story-mini-avatar {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      overflow: hidden;
+      background: #262626;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .story-mini-avatar img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .story-handle {
+      font-size: 14px;
+      font-weight: 700;
+      color: #fff;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
+    }
+
+    .story-time {
+      font-size: 13px;
+      color: rgba(255, 255, 255, 0.75);
+      margin-left: 2px;
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
+    }
+
+    .story-controls {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .story-ctrl-btn {
+      background: transparent;
+      border: none;
+      color: #fff;
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.6));
+    }
+
+    .story-ctrl-btn svg {
+      width: 20px;
+      height: 20px;
+      display: block;
+    }
+
+    .story-tap-zones {
+      position: absolute;
+      inset: 68px 0 76px;
+      z-index: 3;
+      display: flex;
+    }
+
+    .story-tap-prev {
+      width: 32%;
+      height: 100%;
+      cursor: pointer;
+    }
+
+    .story-tap-next {
+      width: 68%;
+      height: 100%;
+      cursor: pointer;
+    }
+
+    .story-caption-overlay {
+      position: absolute;
+      left: 16px;
+      right: 16px;
+      bottom: 82px;
+      z-index: 4;
+      text-align: center;
+      pointer-events: none;
+    }
+
+    .story-caption-pill {
+      display: inline-block;
+      background: rgba(0, 0, 0, 0.58);
+      backdrop-filter: blur(6px);
+      color: #fff;
+      font-size: 14.5px;
+      padding: 8px 14px;
+      border-radius: 10px;
+      max-width: 100%;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .story-bottom-bar {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 5;
+      padding: 20px 12px 14px;
+      background: linear-gradient(to top, rgba(0, 0, 0, 0.78), transparent);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .story-reply-form {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      border: 1px solid rgba(255, 255, 255, 0.45);
+      border-radius: 999px;
+      padding: 2px 12px;
+      background: rgba(0, 0, 0, 0.25);
+      backdrop-filter: blur(4px);
+    }
+
+    .story-reply-form input {
+      flex: 1;
+      background: transparent;
+      border: none;
+      color: #fff;
+      font-size: 14px;
+      padding: 8px 4px;
+      outline: none;
+    }
+
+    .story-reply-form input::placeholder {
+      color: rgba(255, 255, 255, 0.82);
+    }
+
+    .story-reply-send {
+      background: transparent;
+      border: none;
+      color: #fff;
+      font-weight: 700;
+      font-size: 13.5px;
+      cursor: pointer;
+      padding: 4px 6px;
+    }
+
+    .story-heart-btn {
+      background: transparent;
+      border: none;
+      color: #fff;
+      width: 36px;
+      height: 36px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .story-heart-btn.liked {
+      color: var(--red);
+    }
+
+    .story-heart-btn svg {
+      width: 26px;
+      height: 26px;
+      display: block;
+    }
+
+    .story-nav-arrow {
+      position: fixed;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.22);
+      border: none;
+      color: #fff;
+      font-size: 20px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 960;
+    }
+
+    .story-nav-arrow:hover {
+      background: rgba(255, 255, 255, 0.35);
+    }
+
+    .story-nav-arrow.prev { left: max(12px, calc(50% - 262px)); }
+    .story-nav-arrow.next { right: max(12px, calc(50% - 262px)); }
+
+    @media (max-width: 560px) {
+      .story-nav-arrow {
+        display: none;
+      }
+    }
+
+    .story-toast {
+      position: absolute;
+      top: 66px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 6;
+      background: rgba(0, 0, 0, 0.78);
+      color: #fff;
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s;
+    }
+
+    .story-toast.show {
+      opacity: 1;
+    }
   </style>
 </head>
 <body>
@@ -622,7 +1058,7 @@
 
     <section class="ig-profile">
       <div class="ig-header-row">
-        <div class="ig-avatar-ring">
+        <div class="ig-avatar-ring" id="ig-avatar-ring" title="">
           <div class="ig-avatar" id="ig-avatar"></div>
         </div>
         <div class="ig-stats">
@@ -648,6 +1084,8 @@
       </div>
     </section>
 
+    <div class="ig-highlights" id="ig-highlights"></div>
+
     <div class="ig-tabs">
       <div class="ig-tab active" data-tab="posts" title="Posts">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="18" height="18"/><line x1="9" y1="3" x2="9" y2="21"/><line x1="15" y1="3" x2="15" y2="21"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="3" y1="15" x2="21" y2="15"/></svg>
@@ -666,6 +1104,45 @@
   <!-- Post Detail Modal -->
   <div class="modal-overlay" id="post-modal">
     <div class="ig-post-modal" id="post-modal-card"></div>
+  </div>
+
+  <!-- Full-Screen Story Viewer -->
+  <div class="story-overlay" id="story-overlay">
+    <button type="button" class="story-nav-arrow prev" id="story-arrow-prev" aria-label="Previous story">‹</button>
+    <div class="story-stage" id="story-stage">
+      <div class="story-media" id="story-media"></div>
+      <div class="story-top-scrim">
+        <div class="story-bars" id="story-bars"></div>
+        <div class="story-header">
+          <div class="story-author">
+            <div class="story-mini-avatar" id="story-mini-avatar"></div>
+            <div class="story-handle" id="story-handle"></div>
+            <span class="story-time" id="story-time"></span>
+          </div>
+          <div class="story-controls">
+            <button type="button" class="story-ctrl-btn" id="story-pause-btn" aria-label="Pause"></button>
+            <button type="button" class="story-ctrl-btn" id="story-mute-btn" aria-label="Mute" style="display:none;"></button>
+            <button type="button" class="story-ctrl-btn" id="story-close-btn" aria-label="Close">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+            </button>
+          </div>
+        </div>
+      </div>
+      <div class="story-toast" id="story-toast"></div>
+      <div class="story-tap-zones">
+        <div class="story-tap-prev" id="story-tap-prev"></div>
+        <div class="story-tap-next" id="story-tap-next"></div>
+      </div>
+      <div class="story-caption-overlay" id="story-caption-overlay"></div>
+      <div class="story-bottom-bar">
+        <form class="story-reply-form" id="story-reply-form">
+          <input type="text" id="story-reply-input" placeholder="Send message" autocomplete="off">
+          <button type="submit" class="story-reply-send">Send</button>
+        </form>
+        <button type="button" class="story-heart-btn" id="story-heart-btn" aria-label="Like story"></button>
+      </div>
+    </div>
+    <button type="button" class="story-nav-arrow next" id="story-arrow-next" aria-label="Next story">›</button>
   </div>
 
   <!-- Popup -->
@@ -915,6 +1392,55 @@
 
       setAvatar(document.getElementById('ig-avatar'), profile);
 
+      // Story ring state
+      const avatarRing = document.getElementById('ig-avatar-ring');
+      const stories = Array.isArray(profile.stories) ? profile.stories : [];
+      avatarRing.classList.toggle('has-story', stories.length > 0);
+      avatarRing.title = stories.length > 0 ? `View ${profile.handle}'s story (${stories.length})` : '';
+      avatarRing.onclick = stories.length > 0 ? () => openStoryViewer(0, null) : null;
+
+      // Highlights strip
+      const highlightsEl = document.getElementById('ig-highlights');
+      highlightsEl.innerHTML = '';
+      const highlights = Array.isArray(profile.highlights) ? profile.highlights : [];
+      highlights.forEach(h => {
+        const item = document.createElement('div');
+        item.className = 'ig-highlight-item';
+        const coverUrl = h.cover || (h.slides && h.slides[0] && h.slides[0].image) || '';
+
+        const ring = document.createElement('div');
+        ring.className = 'ig-highlight-ring';
+        const cover = document.createElement('div');
+        cover.className = 'ig-highlight-cover';
+        if (coverUrl) {
+          const img = document.createElement('img');
+          img.src = coverUrl;
+          img.referrerPolicy = 'no-referrer';
+          img.alt = h.title;
+          img.onerror = () => {
+            cover.textContent = (h.title || '★').charAt(0).toUpperCase();
+          };
+          cover.appendChild(img);
+        } else {
+          cover.textContent = (h.title || '★').charAt(0).toUpperCase();
+        }
+        ring.appendChild(cover);
+
+        const label = document.createElement('div');
+        label.className = 'ig-highlight-title';
+        label.textContent = h.title;
+
+        item.append(ring, label);
+        item.addEventListener('click', () => {
+          if (h.slides && h.slides.length > 0) {
+            openStoryViewer(0, h);
+          } else {
+            showPopup(h.title, 'This highlight has no slides yet.');
+          }
+        });
+        highlightsEl.appendChild(item);
+      });
+
       document.getElementById('stat-posts').textContent =
         profile.postsCount ? profile.postsCount : String((profile.posts || []).length);
       document.getElementById('stat-followers').textContent = profile.followers || '0';
@@ -1030,6 +1556,326 @@
         renderNotFound(identifier);
       }
     }
+
+    // --- Story Viewer Controller ---
+    const storyOverlay = document.getElementById('story-overlay');
+    const storyMediaEl = document.getElementById('story-media');
+    const storyBarsEl = document.getElementById('story-bars');
+    const storyHandleEl = document.getElementById('story-handle');
+    const storyTimeEl = document.getElementById('story-time');
+    const storyMiniAvatarEl = document.getElementById('story-mini-avatar');
+    const storyCaptionEl = document.getElementById('story-caption-overlay');
+    const storyPauseBtn = document.getElementById('story-pause-btn');
+    const storyMuteBtn = document.getElementById('story-mute-btn');
+    const storyHeartBtn = document.getElementById('story-heart-btn');
+    const storyReplyForm = document.getElementById('story-reply-form');
+    const storyReplyInput = document.getElementById('story-reply-input');
+    const storyToastEl = document.getElementById('story-toast');
+
+    const STORY_SVGS = {
+      pause: '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>',
+      play: '<svg viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>',
+      soundOn: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>',
+      soundOff: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>',
+    };
+
+    const storyState = {
+      open: false,
+      activeHighlight: null,
+      slides: [],
+      index: 0,
+      paused: false,
+      muted: false,
+      elapsedMs: 0,
+      durationMs: 5000,
+      lastTick: 0,
+      rafId: null,
+      videoEl: null,
+      toastTimer: null,
+    };
+
+    function showStoryToast(msg) {
+      storyToastEl.textContent = msg;
+      storyToastEl.classList.add('show');
+      clearTimeout(storyState.toastTimer);
+      storyState.toastTimer = setTimeout(() => storyToastEl.classList.remove('show'), 2000);
+    }
+
+    function getVisitorId() {
+      const key = 'social_studio_visitor_id';
+      let id = localStorage.getItem(key);
+      if (!id) {
+        id = crypto.randomUUID ? crypto.randomUUID() : 'v-' + Math.random().toString(36).slice(2) + Date.now();
+        localStorage.setItem(key, id);
+      }
+      return id;
+    }
+
+    function stopStoryLoop() {
+      if (storyState.rafId) {
+        cancelAnimationFrame(storyState.rafId);
+        storyState.rafId = null;
+      }
+      if (storyState.videoEl) {
+        try { storyState.videoEl.pause(); } catch {}
+        storyState.videoEl = null;
+      }
+    }
+
+    function updatePauseButton() {
+      storyPauseBtn.innerHTML = storyState.paused ? STORY_SVGS.play : STORY_SVGS.pause;
+      if (storyState.videoEl) {
+        if (storyState.paused) storyState.videoEl.pause();
+        else storyState.videoEl.play().catch(() => {});
+      }
+    }
+
+    function updateMuteButton() {
+      storyMuteBtn.innerHTML = storyState.muted ? STORY_SVGS.soundOff : STORY_SVGS.soundOn;
+      if (storyState.videoEl) {
+        storyState.videoEl.muted = storyState.muted;
+      }
+    }
+
+    function tickStory(now) {
+      if (!storyState.open) return;
+      if (!storyState.paused) {
+        if (storyState.videoEl && storyState.videoEl.duration && Number.isFinite(storyState.videoEl.duration)) {
+          const pct = Math.min(100, (storyState.videoEl.currentTime / storyState.videoEl.duration) * 100);
+          const fill = storyBarsEl.children[storyState.index]?.firstElementChild;
+          if (fill) fill.style.width = pct + '%';
+        } else {
+          const dt = Math.min(100, now - storyState.lastTick);
+          storyState.elapsedMs += dt;
+          const pct = Math.min(100, (storyState.elapsedMs / storyState.durationMs) * 100);
+          const fill = storyBarsEl.children[storyState.index]?.firstElementChild;
+          if (fill) fill.style.width = pct + '%';
+          if (storyState.elapsedMs >= storyState.durationMs) {
+            nextStory();
+            return;
+          }
+        }
+      }
+      storyState.lastTick = now;
+      storyState.rafId = requestAnimationFrame(tickStory);
+    }
+
+    function renderStorySlide(idx) {
+      const stories = storyState.slides || [];
+      if (idx < 0) idx = 0;
+      if (idx >= stories.length) {
+        if (!storyState.activeHighlight) {
+          document.getElementById('ig-avatar-ring').classList.add('seen');
+        }
+        closeStoryViewer();
+        return;
+      }
+
+      stopStoryLoop();
+      storyState.index = idx;
+      storyState.paused = false;
+      storyState.elapsedMs = 0;
+      const story = stories[idx];
+      storyState.durationMs = Math.max(2, Number(story.duration) || 5) * 1000;
+
+      // Progress bars
+      storyBarsEl.innerHTML = '';
+      stories.forEach((_s, i) => {
+        const bar = document.createElement('div');
+        bar.className = 'story-bar';
+        const fill = document.createElement('div');
+        fill.className = 'story-bar-fill';
+        fill.style.width = i < idx ? '100%' : '0%';
+        bar.appendChild(fill);
+        storyBarsEl.appendChild(bar);
+      });
+
+      // Header (Highlight cover + title OR profile avatar + handle)
+      if (storyState.activeHighlight) {
+        const h = storyState.activeHighlight;
+        const hCover = h.cover || (h.slides[0] && h.slides[0].image) || loadedProfile.avatar;
+        setAvatar(storyMiniAvatarEl, { avatar: hCover, name: h.title });
+        storyHandleEl.innerHTML = '';
+        storyHandleEl.appendChild(document.createTextNode(h.title));
+        storyTimeEl.textContent = story.time || '';
+      } else {
+        setAvatar(storyMiniAvatarEl, loadedProfile);
+        storyHandleEl.innerHTML = '';
+        storyHandleEl.appendChild(document.createTextNode(loadedProfile.handle));
+        if (loadedProfile.verified) {
+          const b = document.createElement('span');
+          b.className = 'ig-verified';
+          b.innerHTML = IG_ICONS.verified;
+          storyHandleEl.appendChild(b);
+        }
+        storyTimeEl.textContent = story.time || '1h';
+      }
+
+      // Reset heart
+      storyHeartBtn.classList.remove('liked');
+      storyHeartBtn.innerHTML = IG_ICONS.heartOutline;
+
+      // Media
+      storyMediaEl.innerHTML = '';
+      storyCaptionEl.innerHTML = '';
+      storyMuteBtn.style.display = 'none';
+
+      if (story.videoUrl) {
+        const vid = document.createElement('video');
+        vid.src = story.videoUrl;
+        if (story.image) vid.poster = story.image;
+        vid.playsInline = true;
+        vid.autoplay = true;
+        vid.muted = storyState.muted;
+        vid.onended = () => nextStory();
+        storyMediaEl.appendChild(vid);
+        storyState.videoEl = vid;
+        storyMuteBtn.style.display = 'inline-flex';
+        updateMuteButton();
+        vid.play().catch(() => {
+          storyState.muted = true;
+          updateMuteButton();
+          vid.play().catch(() => {});
+        });
+        if (story.caption) {
+          const pill = document.createElement('div');
+          pill.className = 'story-caption-pill';
+          pill.textContent = story.caption;
+          storyCaptionEl.appendChild(pill);
+        }
+      } else if (story.image) {
+        const img = document.createElement('img');
+        img.src = story.image;
+        img.referrerPolicy = 'no-referrer';
+        img.alt = story.caption || 'Story';
+        storyMediaEl.appendChild(img);
+        if (story.caption) {
+          const pill = document.createElement('div');
+          pill.className = 'story-caption-pill';
+          pill.textContent = story.caption;
+          storyCaptionEl.appendChild(pill);
+        }
+      } else {
+        const card = document.createElement('div');
+        card.className = 'story-text-card';
+        card.textContent = story.caption || '';
+        storyMediaEl.appendChild(card);
+      }
+
+      document.getElementById('story-arrow-prev').style.visibility = idx > 0 ? 'visible' : 'hidden';
+      updatePauseButton();
+      storyState.lastTick = performance.now();
+      storyState.rafId = requestAnimationFrame(tickStory);
+    }
+
+    function openStoryViewer(startIdx = 0, highlight = null) {
+      const slides = highlight ? (highlight.slides || []) : (loadedProfile?.stories || []);
+      if (!loadedProfile || !slides.length) return;
+      storyState.activeHighlight = highlight || null;
+      storyState.slides = slides;
+      storyState.open = true;
+      storyOverlay.classList.add('show');
+      renderStorySlide(startIdx);
+    }
+
+    function closeStoryViewer() {
+      storyState.open = false;
+      stopStoryLoop();
+      storyOverlay.classList.remove('show');
+      storyMediaEl.innerHTML = '';
+    }
+
+    function nextStory() {
+      renderStorySlide(storyState.index + 1);
+    }
+
+    function prevStory() {
+      renderStorySlide(Math.max(0, storyState.index - 1));
+    }
+
+    document.getElementById('story-close-btn').addEventListener('click', closeStoryViewer);
+    document.getElementById('story-tap-prev').addEventListener('click', prevStory);
+    document.getElementById('story-tap-next').addEventListener('click', nextStory);
+    document.getElementById('story-arrow-prev').addEventListener('click', prevStory);
+    document.getElementById('story-arrow-next').addEventListener('click', nextStory);
+
+    storyPauseBtn.addEventListener('click', () => {
+      storyState.paused = !storyState.paused;
+      updatePauseButton();
+    });
+
+    storyMuteBtn.addEventListener('click', () => {
+      storyState.muted = !storyState.muted;
+      updateMuteButton();
+    });
+
+    storyHeartBtn.addEventListener('click', () => {
+      const liked = storyHeartBtn.classList.toggle('liked');
+      storyHeartBtn.innerHTML = liked ? IG_ICONS.heartSolid : IG_ICONS.heartOutline;
+      if (liked) showStoryToast('Liked story ❤️');
+    });
+
+    storyReplyInput.addEventListener('focus', () => {
+      storyState.paused = true;
+      updatePauseButton();
+    });
+
+    storyReplyInput.addEventListener('blur', () => {
+      if (storyState.open) {
+        storyState.paused = false;
+        updatePauseButton();
+      }
+    });
+
+    storyReplyForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const text = storyReplyInput.value.trim();
+      if (!text || !loadedProfile) return;
+      try {
+        const visitorId = getVisitorId();
+        const sessRes = await fetch('/api/chat/session', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ profileId: loadedProfile.id, visitorId }),
+        });
+        const sess = await sessRes.json();
+        if (sessRes.ok && sess.conversation?.id) {
+          const prefix = storyState.activeHighlight
+            ? `Replied to your "${storyState.activeHighlight.title}" highlight: `
+            : 'Replied to your story: ';
+          await fetch(`/api/chat/session/${encodeURIComponent(sess.conversation.id)}/messages`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              visitorId,
+              text: `${prefix}${text}`,
+            }),
+          });
+        }
+        storyReplyInput.value = '';
+        storyReplyInput.blur();
+        showStoryToast('Reply sent');
+      } catch {
+        showStoryToast('Could not send reply');
+      }
+    });
+
+    storyOverlay.addEventListener('click', (e) => {
+      if (e.target === storyOverlay) closeStoryViewer();
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (!storyState.open) return;
+      if (document.activeElement === storyReplyInput) return;
+      if (e.key === 'Escape') closeStoryViewer();
+      else if (e.key === 'ArrowRight') nextStory();
+      else if (e.key === 'ArrowLeft') prevStory();
+      else if (e.key === ' ') {
+        e.preventDefault();
+        storyState.paused = !storyState.paused;
+        updatePauseButton();
+      }
+    });
 
     loadProfile();
   </script>

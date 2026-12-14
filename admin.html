@@ -1036,6 +1036,73 @@
       font-size: 12.5px;
       outline: none;
     }
+
+    /* Auto-Fill Helper Box & Highlight Chips */
+    .autofill-box {
+      background: rgba(29, 155, 240, 0.08);
+      border: 1px dashed rgba(29, 155, 240, 0.45);
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 16px;
+    }
+
+    .autofill-box label {
+      display: block;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--blue);
+      margin-bottom: 6px;
+    }
+
+    .highlight-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .highlight-chip {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 12px 6px 6px;
+      border-radius: 999px;
+      background: #0b0d10;
+      border: 1.5px solid var(--border);
+      cursor: pointer;
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 700;
+      transition: border-color 0.15s, background 0.15s;
+    }
+
+    .highlight-chip:hover {
+      border-color: #555;
+    }
+
+    .highlight-chip.active {
+      border-color: var(--ig);
+      background: rgba(225, 48, 108, 0.14);
+    }
+
+    .highlight-chip-thumb {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      background: #262626;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      flex-shrink: 0;
+    }
+
+    .highlight-chip-thumb img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
   </style>
 </head>
 <body>
@@ -1126,8 +1193,12 @@
       creatingNew: false,
       viewingInbox: false,
       newPlatform: 'x',
-      activeTab: 'posts', // 'posts' | 'messages' | 'settings'
+      activeTab: 'posts', // 'posts' | 'stories' | 'highlights' | 'messages' | 'settings'
       editingPostId: null,
+      editingStoryId: null,
+      selectedHighlightId: null,
+      editingHighlightId: null,
+      editingHighlightSlideId: null,
       searchQuery: '',
       conversations: [],
       totalUnread: 0,
@@ -1692,6 +1763,16 @@
           </div>
 
           <form id="post-form">
+            ${plat === 'instagram' ? `
+              <div class="autofill-box">
+                <label for="ig-autofill-url">Optional: Auto-Fill from Public Instagram Post / Reel URL</label>
+                <div class="upload-row">
+                  <input type="text" id="ig-autofill-url" placeholder="https://www.instagram.com/p/... or https://www.instagram.com/reel/...">
+                  <button type="button" class="btn btn-primary btn-sm" id="ig-autofill-btn">Auto-Fill</button>
+                </div>
+              </div>
+            ` : ''}
+
             ${plat !== 'x' ? `
               <div class="field">
                 <label for="post-image">${imageLabel}</label>
@@ -1845,6 +1926,43 @@
       };
 
       imgInput.addEventListener('input', syncImgPreview);
+
+      const igAutoBtn = document.getElementById('ig-autofill-btn');
+      const igAutoInput = document.getElementById('ig-autofill-url');
+      if (igAutoBtn && igAutoInput) {
+        igAutoBtn.addEventListener('click', async () => {
+          const url = igAutoInput.value.trim();
+          if (!url) {
+            showToast('Paste a public Instagram Post or Reel URL first.', true);
+            return;
+          }
+          igAutoBtn.disabled = true;
+          igAutoBtn.textContent = 'Fetching...';
+          try {
+            const data = await api('/api/ig-autofill', {
+              method: 'POST',
+              body: JSON.stringify({ url }),
+            });
+            if (data.image) {
+              imgInput.value = data.image;
+              syncImgPreview();
+            }
+            if (data.caption) {
+              document.getElementById('post-text').value = data.caption;
+            }
+            const typeEl = document.getElementById('post-type');
+            if (typeEl && data.postType) typeEl.value = data.postType;
+            const likesEl = document.getElementById('post-likes');
+            if (likesEl && data.likes) likesEl.value = data.likes;
+            showToast(data.imageFound ? 'Auto-filled post details!' : 'Fetched caption/type (add image URL manually if needed)');
+          } catch (err) {
+            showToast(err.message, true);
+          } finally {
+            igAutoBtn.disabled = false;
+            igAutoBtn.textContent = 'Auto-Fill';
+          }
+        });
+      }
 
       document.getElementById('upload-post-img-btn').addEventListener('click', () => {
         pickAndUploadImage(url => {
@@ -2227,6 +2345,643 @@
       });
     }
 
+    function renderStoriesManager(profile) {
+      const stories = Array.isArray(profile.stories) ? profile.stories : [];
+      const editingStory = state.editingStoryId
+        ? stories.find(s => s.id === state.editingStoryId)
+        : null;
+
+      const formValues = editingStory || {
+        image: '',
+        videoUrl: '',
+        caption: '',
+        time: '1h',
+        duration: 5,
+      };
+
+      const listHtml = stories.length === 0
+        ? `<div class="empty-box">No active stories for ${escapeHtml(profile.username)}. Add one above and the Instagram gradient ring will appear on the profile avatar!</div>`
+        : stories.map((story, idx) => `
+            <div class="post-card" data-story-id="${escapeHtml(story.id)}">
+              <div class="post-card-top">
+                <div>
+                  <span class="pill" style="margin-right:6px;">Slide ${idx + 1}</span>
+                  <span>Posted · <strong>${escapeHtml(story.time || '1h')}</strong> · ${escapeHtml(story.duration || 5)}s</span>
+                </div>
+                ${story.videoUrl ? '<span class="pill">Video</span>' : ''}
+              </div>
+              ${story.image ? `<img class="post-card-img" src="${escapeHtml(story.image)}" referrerpolicy="no-referrer" alt="" style="max-height:200px;">` : ''}
+              ${story.caption ? `<div class="post-card-text">${escapeHtml(story.caption)}</div>` : ''}
+              <div class="post-card-actions">
+                <button class="btn btn-sm" data-saction="edit">Edit</button>
+                <button class="btn btn-sm" data-saction="up" ${idx === 0 ? 'disabled' : ''}>↑ Up</button>
+                <button class="btn btn-sm" data-saction="down" ${idx === stories.length - 1 ? 'disabled' : ''}>↓ Down</button>
+                <button class="btn btn-sm btn-danger" data-saction="delete">Delete</button>
+              </div>
+            </div>
+          `).join('');
+
+      return `
+        <div class="card">
+          <div class="form-title">
+            <span>${editingStory ? 'Edit Instagram Story' : `Add Instagram Story for ${escapeHtml(profile.username)}`}</span>
+            ${editingStory ? '<button type="button" class="btn btn-sm" id="cancel-edit-story">Cancel Edit</button>' : ''}
+          </div>
+
+          <form id="story-form">
+            <div class="autofill-box">
+              <label for="story-ig-autofill">Optional: Pull Photo/Caption from Public Instagram Post URL</label>
+              <div class="upload-row">
+                <input type="text" id="story-ig-autofill" placeholder="https://www.instagram.com/p/... or /reel/...">
+                <button type="button" class="btn btn-primary btn-sm" id="story-ig-autofill-btn">Auto-Fill</button>
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="story-image">Story Image URL *</label>
+              <div class="upload-row">
+                <input type="text" id="story-image" placeholder="https://... (paste vertical photo URL or upload)" value="${escapeHtml(formValues.image || '')}">
+                <button type="button" class="btn btn-sm" id="upload-story-img-btn">Upload</button>
+              </div>
+              <div class="post-img-preview ${formValues.image ? '' : 'hidden'}" id="story-img-preview">
+                <img src="${escapeHtml(formValues.image || '')}" referrerpolicy="no-referrer" id="story-img-thumb" alt="" style="height:96px;">
+                <button type="button" class="btn btn-sm" id="clear-story-img">Remove</button>
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="story-video-url">Story Video URL (optional .mp4)</label>
+              <input type="text" id="story-video-url" placeholder="https://.../story.mp4 (optional)" value="${escapeHtml(formValues.videoUrl || '')}">
+            </div>
+
+            <div class="field">
+              <label for="story-caption">Story Text / Caption Overlay (optional)</label>
+              <textarea id="story-caption" placeholder="Optional text displayed on the story...">${escapeHtml(formValues.caption || '')}</textarea>
+            </div>
+
+            <div class="form-grid">
+              <div class="field no-mb">
+                <label for="story-time">Timestamp Label</label>
+                <input type="text" id="story-time" placeholder="e.g. 15m, 2h, 5h" value="${escapeHtml(formValues.time || '1h')}">
+              </div>
+              <div class="field no-mb">
+                <label for="story-duration">Slide Duration (seconds)</label>
+                <input type="text" id="story-duration" placeholder="5" value="${escapeHtml(formValues.duration ?? 5)}">
+              </div>
+            </div>
+
+            <div class="form-footer" style="margin-top:14px;">
+              <button type="submit" class="btn btn-primary">${editingStory ? 'Save Story Changes' : 'Add to Story'}</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="card">
+          <div class="form-title">
+            <span>Active Stories (${stories.length})</span>
+          </div>
+          <div class="posts-list">
+            ${listHtml}
+          </div>
+        </div>
+      `;
+    }
+
+    function bindStoriesManager(profile) {
+      const form = document.getElementById('story-form');
+      if (!form) return;
+
+      const stories = Array.isArray(profile.stories) ? profile.stories : [];
+      const imgInput = document.getElementById('story-image');
+      const imgPreview = document.getElementById('story-img-preview');
+      const imgThumb = document.getElementById('story-img-thumb');
+
+      const syncPreview = () => {
+        const val = imgInput.value.trim();
+        if (val) {
+          imgThumb.src = val;
+          imgPreview.classList.remove('hidden');
+        } else {
+          imgThumb.src = '';
+          imgPreview.classList.add('hidden');
+        }
+      };
+
+      imgInput.addEventListener('input', syncPreview);
+
+      const stAutoBtn = document.getElementById('story-ig-autofill-btn');
+      const stAutoIn = document.getElementById('story-ig-autofill');
+      if (stAutoBtn && stAutoIn) {
+        stAutoBtn.addEventListener('click', async () => {
+          const url = stAutoIn.value.trim();
+          if (!url) return showToast('Paste a public Instagram Post/Reel URL first.', true);
+          stAutoBtn.disabled = true;
+          stAutoBtn.textContent = 'Fetching...';
+          try {
+            const data = await api('/api/ig-autofill', {
+              method: 'POST',
+              body: JSON.stringify({ url }),
+            });
+            if (data.image) {
+              imgInput.value = data.image;
+              syncPreview();
+            }
+            if (data.caption) document.getElementById('story-caption').value = data.caption;
+            showToast(data.imageFound ? 'Auto-filled story from post!' : 'Fetched caption (add image URL if needed)');
+          } catch (err) {
+            showToast(err.message, true);
+          } finally {
+            stAutoBtn.disabled = false;
+            stAutoBtn.textContent = 'Auto-Fill';
+          }
+        });
+      }
+
+      document.getElementById('upload-story-img-btn').addEventListener('click', () => {
+        pickAndUploadImage(url => {
+          imgInput.value = url;
+          syncPreview();
+        });
+      });
+
+      document.getElementById('clear-story-img').addEventListener('click', () => {
+        imgInput.value = '';
+        syncPreview();
+      });
+
+      const cancelBtn = document.getElementById('cancel-edit-story');
+      if (cancelBtn) {
+        cancelBtn.addEventListener('click', () => {
+          state.editingStoryId = null;
+          renderWorkspace();
+        });
+      }
+
+      form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const payload = {
+          image: imgInput.value.trim(),
+          videoUrl: document.getElementById('story-video-url').value.trim(),
+          caption: document.getElementById('story-caption').value.trim(),
+          time: document.getElementById('story-time').value.trim() || '1h',
+          duration: Number(document.getElementById('story-duration').value) || 5,
+        };
+
+        if (!payload.image && !payload.videoUrl && !payload.caption) {
+          showToast('Add a story image, video URL, or text.', true);
+          return;
+        }
+
+        try {
+          if (state.editingStoryId) {
+            await api(`/api/profiles/${encodeURIComponent(profile.id)}/stories/${encodeURIComponent(state.editingStoryId)}`, {
+              method: 'PUT',
+              body: JSON.stringify(payload),
+            });
+            state.editingStoryId = null;
+            await loadProfiles(true);
+            showToast('Story updated');
+          } else {
+            await api(`/api/profiles/${encodeURIComponent(profile.id)}/stories`, {
+              method: 'POST',
+              body: JSON.stringify(payload),
+            });
+            await loadProfiles(true);
+            showToast('Story added');
+          }
+        } catch (err) {
+          showToast(err.message, true);
+        }
+      });
+
+      document.querySelectorAll('[data-story-id]').forEach(card => {
+        const storyId = card.dataset.storyId;
+        card.querySelectorAll('[data-saction]').forEach(btn => {
+          btn.addEventListener('click', async () => {
+            const action = btn.dataset.saction;
+            try {
+              if (action === 'edit') {
+                state.editingStoryId = storyId;
+                renderWorkspace();
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              } else if (action === 'up' || action === 'down') {
+                const ids = stories.map(s => s.id);
+                const i = ids.indexOf(storyId);
+                const swapWith = action === 'up' ? i - 1 : i + 1;
+                if (swapWith < 0 || swapWith >= ids.length) return;
+                [ids[i], ids[swapWith]] = [ids[swapWith], ids[i]];
+                await api(`/api/profiles/${encodeURIComponent(profile.id)}/stories/reorder`, {
+                  method: 'POST',
+                  body: JSON.stringify({ storyIds: ids }),
+                });
+                await loadProfiles(true);
+              } else if (action === 'delete') {
+                if (!confirm('Delete this story slide?')) return;
+                await api(`/api/profiles/${encodeURIComponent(profile.id)}/stories/${encodeURIComponent(storyId)}`, {
+                  method: 'DELETE',
+                });
+                if (state.editingStoryId === storyId) state.editingStoryId = null;
+                await loadProfiles(true);
+                showToast('Story deleted');
+              }
+            } catch (err) {
+              showToast(err.message, true);
+            }
+          });
+        });
+      });
+    }
+
+    function renderHighlightsManager(profile) {
+      const highlights = Array.isArray(profile.highlights) ? profile.highlights : [];
+      if (highlights.length > 0 && !highlights.some(h => h.id === state.selectedHighlightId)) {
+        state.selectedHighlightId = highlights[0].id;
+      } else if (highlights.length === 0) {
+        state.selectedHighlightId = null;
+      }
+
+      const editingH = state.editingHighlightId
+        ? highlights.find(h => h.id === state.editingHighlightId)
+        : null;
+      const selectedH = highlights.find(h => h.id === state.selectedHighlightId) || null;
+      const slides = selectedH ? (selectedH.slides || []) : [];
+      const editingSlide = state.editingHighlightSlideId
+        ? slides.find(s => s.id === state.editingHighlightSlideId)
+        : null;
+
+      const hFormVals = editingH || { title: '', cover: '' };
+      const sFormVals = editingSlide || { image: '', videoUrl: '', caption: '', time: '', duration: 5 };
+
+      const chipsHtml = highlights.length === 0
+        ? `<div class="empty-box" style="padding:20px;">No highlights yet. Create your first highlight below (e.g. Travel, Music, Events).</div>`
+        : `<div class="highlight-chips">
+            ${highlights.map((h, idx) => {
+              const thumb = h.cover || (h.slides && h.slides[0] && h.slides[0].image) || '';
+              const active = h.id === state.selectedHighlightId;
+              return `
+                <button type="button" class="highlight-chip ${active ? 'active' : ''}" data-select-highlight="${escapeHtml(h.id)}">
+                  <span class="highlight-chip-thumb">
+                    ${thumb ? `<img src="${escapeHtml(thumb)}" referrerpolicy="no-referrer" alt="">` : escapeHtml((h.title || 'H').charAt(0).toUpperCase())}
+                  </span>
+                  <span>${escapeHtml(h.title)} (${(h.slides || []).length})</span>
+                </button>
+              `;
+            }).join('')}
+          </div>`;
+
+      const selectedIdx = selectedH ? highlights.findIndex(h => h.id === selectedH.id) : -1;
+
+      const slidesHtml = !selectedH ? '' : `
+        <div class="card">
+          <div class="form-title">
+            <span>Highlight: ${escapeHtml(selectedH.title)} (${slides.length} slides)</span>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <button type="button" class="btn btn-sm" id="edit-selected-highlight">Edit Title/Cover</button>
+              <button type="button" class="btn btn-sm" id="move-h-left" ${selectedIdx <= 0 ? 'disabled' : ''}>← Left</button>
+              <button type="button" class="btn btn-sm" id="move-h-right" ${selectedIdx >= highlights.length - 1 ? 'disabled' : ''}>→ Right</button>
+              <button type="button" class="btn btn-sm btn-danger" id="delete-selected-highlight">Delete Highlight</button>
+            </div>
+          </div>
+
+          <form id="hslide-form">
+            <div class="autofill-box">
+              <label for="hs-ig-autofill">Optional: Pull Photo/Caption from Public Instagram Post URL</label>
+              <div class="upload-row">
+                <input type="text" id="hs-ig-autofill" placeholder="https://www.instagram.com/p/... or /reel/...">
+                <button type="button" class="btn btn-primary btn-sm" id="hs-ig-autofill-btn">Auto-Fill</button>
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="hs-image">Slide Image URL *</label>
+              <div class="upload-row">
+                <input type="text" id="hs-image" placeholder="https://... (paste image URL or upload)" value="${escapeHtml(sFormVals.image || '')}">
+                <button type="button" class="btn btn-sm" id="upload-hs-img-btn">Upload</button>
+              </div>
+              <div class="post-img-preview ${sFormVals.image ? '' : 'hidden'}" id="hs-img-preview">
+                <img src="${escapeHtml(sFormVals.image || '')}" referrerpolicy="no-referrer" id="hs-img-thumb" alt="" style="height:88px;">
+                <button type="button" class="btn btn-sm" id="clear-hs-img">Remove</button>
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="hs-video">Slide Video URL (optional .mp4)</label>
+              <input type="text" id="hs-video" placeholder="https://.../clip.mp4 (optional)" value="${escapeHtml(sFormVals.videoUrl || '')}">
+            </div>
+
+            <div class="field">
+              <label for="hs-caption">Caption Overlay (optional)</label>
+              <textarea id="hs-caption" placeholder="Optional caption on slide...">${escapeHtml(sFormVals.caption || '')}</textarea>
+            </div>
+
+            <div class="form-grid">
+              <div class="field no-mb">
+                <label for="hs-time">Date / Time Label (optional)</label>
+                <input type="text" id="hs-time" placeholder="e.g. 12w, Oct 2025" value="${escapeHtml(sFormVals.time || '')}">
+              </div>
+              <div class="field no-mb">
+                <label for="hs-duration">Duration (seconds)</label>
+                <input type="text" id="hs-duration" placeholder="5" value="${escapeHtml(sFormVals.duration ?? 5)}">
+              </div>
+            </div>
+
+            <div class="form-footer" style="margin-top:14px;">
+              ${editingSlide ? '<button type="button" class="btn btn-sm" id="cancel-edit-hslide">Cancel Edit</button>' : ''}
+              <button type="submit" class="btn btn-primary">${editingSlide ? 'Save Slide Changes' : `Add Slide to "${escapeHtml(selectedH.title)}"`}</button>
+            </div>
+          </form>
+
+          <div class="posts-list" style="margin-top:18px;">
+            ${slides.length === 0
+              ? '<div class="empty-box">No slides in this highlight yet. Add one above!</div>'
+              : slides.map((s, i) => `
+                  <div class="post-card" data-hslide-id="${escapeHtml(s.id)}">
+                    <div class="post-card-top">
+                      <div>
+                        <span class="pill" style="margin-right:6px;">Slide ${i + 1}</span>
+                        <span>${s.time ? escapeHtml(s.time) + ' · ' : ''}${escapeHtml(s.duration || 5)}s</span>
+                      </div>
+                      ${s.videoUrl ? '<span class="pill">Video</span>' : ''}
+                    </div>
+                    ${s.image ? `<img class="post-card-img" src="${escapeHtml(s.image)}" referrerpolicy="no-referrer" alt="" style="max-height:180px;">` : ''}
+                    ${s.caption ? `<div class="post-card-text">${escapeHtml(s.caption)}</div>` : ''}
+                    <div class="post-card-actions">
+                      <button class="btn btn-sm" data-hsaction="edit">Edit</button>
+                      <button class="btn btn-sm" data-hsaction="up" ${i === 0 ? 'disabled' : ''}>↑ Up</button>
+                      <button class="btn btn-sm" data-hsaction="down" ${i === slides.length - 1 ? 'disabled' : ''}>↓ Down</button>
+                      <button class="btn btn-sm btn-danger" data-hsaction="delete">Delete</button>
+                    </div>
+                  </div>
+                `).join('')}
+          </div>
+        </div>
+      `;
+
+      return `
+        <div class="card">
+          <div class="form-title">
+            <span>${editingH ? 'Edit Highlight' : 'Create New Highlight'}</span>
+            ${editingH ? '<button type="button" class="btn btn-sm" id="cancel-edit-highlight">Cancel Edit</button>' : ''}
+          </div>
+
+          ${chipsHtml}
+
+          <form id="highlight-form">
+            <div class="form-grid">
+              <div class="field no-mb">
+                <label for="hl-title">Highlight Title *</label>
+                <input type="text" id="hl-title" required placeholder="e.g. Travel, Studio, 2026" value="${escapeHtml(hFormVals.title || '')}">
+              </div>
+              <div class="field no-mb">
+                <label for="hl-cover">Cover Image URL (optional — uses 1st slide if blank)</label>
+                <div class="upload-row">
+                  <input type="text" id="hl-cover" placeholder="https://... or upload" value="${escapeHtml(hFormVals.cover || '')}">
+                  <button type="button" class="btn btn-sm" id="upload-hl-cover-btn">Upload</button>
+                </div>
+              </div>
+            </div>
+            <div class="form-footer" style="margin-top:12px;">
+              <button type="submit" class="btn btn-primary">${editingH ? 'Save Highlight' : '+ Create Highlight'}</button>
+            </div>
+          </form>
+        </div>
+
+        ${slidesHtml}
+      `;
+    }
+
+    function bindHighlightsManager(profile) {
+      const highlights = Array.isArray(profile.highlights) ? profile.highlights : [];
+      const selectedH = highlights.find(h => h.id === state.selectedHighlightId) || null;
+
+      workspaceEl.querySelectorAll('[data-select-highlight]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.selectedHighlightId = btn.dataset.selectHighlight;
+          state.editingHighlightSlideId = null;
+          renderWorkspace();
+        });
+      });
+
+      const hlCover = document.getElementById('hl-cover');
+      const upCoverBtn = document.getElementById('upload-hl-cover-btn');
+      if (upCoverBtn) {
+        upCoverBtn.addEventListener('click', () => {
+          pickAndUploadImage(url => { hlCover.value = url; });
+        });
+      }
+
+      const cancelHlBtn = document.getElementById('cancel-edit-highlight');
+      if (cancelHlBtn) {
+        cancelHlBtn.addEventListener('click', () => {
+          state.editingHighlightId = null;
+          renderWorkspace();
+        });
+      }
+
+      const hlForm = document.getElementById('highlight-form');
+      if (hlForm) {
+        hlForm.addEventListener('submit', async (e) => {
+          e.preventDefault();
+          const title = document.getElementById('hl-title').value.trim();
+          const cover = hlCover.value.trim();
+          if (!title) return;
+          try {
+            if (state.editingHighlightId) {
+              await api(`/api/profiles/${encodeURIComponent(profile.id)}/highlights/${encodeURIComponent(state.editingHighlightId)}`, {
+                method: 'PUT',
+                body: JSON.stringify({ title, cover }),
+              });
+              state.editingHighlightId = null;
+              await loadProfiles(true);
+              showToast('Highlight updated');
+            } else {
+              const res = await api(`/api/profiles/${encodeURIComponent(profile.id)}/highlights`, {
+                method: 'POST',
+                body: JSON.stringify({ title, cover }),
+              });
+              state.selectedHighlightId = res.highlight.id;
+              await loadProfiles(true);
+              showToast(`Created highlight "${title}"`);
+            }
+          } catch (err) {
+            showToast(err.message, true);
+          }
+        });
+      }
+
+      if (!selectedH) return;
+
+      document.getElementById('edit-selected-highlight').addEventListener('click', () => {
+        state.editingHighlightId = selectedH.id;
+        renderWorkspace();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      });
+
+      const reorderH = async (delta) => {
+        const ids = highlights.map(h => h.id);
+        const i = ids.indexOf(selectedH.id);
+        const j = i + delta;
+        if (j < 0 || j >= ids.length) return;
+        [ids[i], ids[j]] = [ids[j], ids[i]];
+        try {
+          await api(`/api/profiles/${encodeURIComponent(profile.id)}/highlights/reorder`, {
+            method: 'POST',
+            body: JSON.stringify({ highlightIds: ids }),
+          });
+          await loadProfiles(true);
+        } catch (err) {
+          showToast(err.message, true);
+        }
+      };
+
+      document.getElementById('move-h-left').addEventListener('click', () => reorderH(-1));
+      document.getElementById('move-h-right').addEventListener('click', () => reorderH(1));
+
+      document.getElementById('delete-selected-highlight').addEventListener('click', async () => {
+        if (!confirm(`Delete highlight "${selectedH.title}" and all its slides?`)) return;
+        try {
+          await api(`/api/profiles/${encodeURIComponent(profile.id)}/highlights/${encodeURIComponent(selectedH.id)}`, {
+            method: 'DELETE',
+          });
+          state.selectedHighlightId = null;
+          state.editingHighlightId = null;
+          state.editingHighlightSlideId = null;
+          await loadProfiles(true);
+          showToast('Highlight deleted');
+        } catch (err) {
+          showToast(err.message, true);
+        }
+      });
+
+      const hsImg = document.getElementById('hs-image');
+      const hsPrev = document.getElementById('hs-img-preview');
+      const hsThumb = document.getElementById('hs-img-thumb');
+      const syncHsPreview = () => {
+        const v = hsImg.value.trim();
+        if (v) {
+          hsThumb.src = v;
+          hsPrev.classList.remove('hidden');
+        } else {
+          hsThumb.src = '';
+          hsPrev.classList.add('hidden');
+        }
+      };
+      hsImg.addEventListener('input', syncHsPreview);
+
+      document.getElementById('upload-hs-img-btn').addEventListener('click', () => {
+        pickAndUploadImage(url => { hsImg.value = url; syncHsPreview(); });
+      });
+      document.getElementById('clear-hs-img').addEventListener('click', () => {
+        hsImg.value = '';
+        syncHsPreview();
+      });
+
+      const hsAutoBtn = document.getElementById('hs-ig-autofill-btn');
+      const hsAutoIn = document.getElementById('hs-ig-autofill');
+      hsAutoBtn.addEventListener('click', async () => {
+        const url = hsAutoIn.value.trim();
+        if (!url) return showToast('Paste a public Instagram Post/Reel URL first.', true);
+        hsAutoBtn.disabled = true;
+        hsAutoBtn.textContent = 'Fetching...';
+        try {
+          const data = await api('/api/ig-autofill', {
+            method: 'POST',
+            body: JSON.stringify({ url }),
+          });
+          if (data.image) {
+            hsImg.value = data.image;
+            syncHsPreview();
+          }
+          if (data.caption) document.getElementById('hs-caption').value = data.caption;
+          showToast(data.imageFound ? 'Auto-filled slide from post!' : 'Fetched caption (add image URL if needed)');
+        } catch (err) {
+          showToast(err.message, true);
+        } finally {
+          hsAutoBtn.disabled = false;
+          hsAutoBtn.textContent = 'Auto-Fill';
+        }
+      });
+
+      const cancelSlideBtn = document.getElementById('cancel-edit-hslide');
+      if (cancelSlideBtn) {
+        cancelSlideBtn.addEventListener('click', () => {
+          state.editingHighlightSlideId = null;
+          renderWorkspace();
+        });
+      }
+
+      document.getElementById('hslide-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const payload = {
+          image: hsImg.value.trim(),
+          videoUrl: document.getElementById('hs-video').value.trim(),
+          caption: document.getElementById('hs-caption').value.trim(),
+          time: document.getElementById('hs-time').value.trim(),
+          duration: Number(document.getElementById('hs-duration').value) || 5,
+        };
+        if (!payload.image && !payload.videoUrl && !payload.caption) {
+          return showToast('Add an image URL, video URL, or caption.', true);
+        }
+        try {
+          if (state.editingHighlightSlideId) {
+            await api(`/api/profiles/${encodeURIComponent(profile.id)}/highlights/${encodeURIComponent(selectedH.id)}/slides/${encodeURIComponent(state.editingHighlightSlideId)}`, {
+              method: 'PUT',
+              body: JSON.stringify(payload),
+            });
+            state.editingHighlightSlideId = null;
+            await loadProfiles(true);
+            showToast('Slide updated');
+          } else {
+            await api(`/api/profiles/${encodeURIComponent(profile.id)}/highlights/${encodeURIComponent(selectedH.id)}/slides`, {
+              method: 'POST',
+              body: JSON.stringify(payload),
+            });
+            await loadProfiles(true);
+            showToast('Slide added to highlight');
+          }
+        } catch (err) {
+          showToast(err.message, true);
+        }
+      });
+
+      const slides = selectedH.slides || [];
+      document.querySelectorAll('[data-hslide-id]').forEach(card => {
+        const slideId = card.dataset.hslideId;
+        card.querySelectorAll('[data-hsaction]').forEach(btn => {
+          btn.addEventListener('click', async () => {
+            const action = btn.dataset.hsaction;
+            try {
+              if (action === 'edit') {
+                state.editingHighlightSlideId = slideId;
+                renderWorkspace();
+              } else if (action === 'up' || action === 'down') {
+                const ids = slides.map(s => s.id);
+                const i = ids.indexOf(slideId);
+                const j = action === 'up' ? i - 1 : i + 1;
+                if (j < 0 || j >= ids.length) return;
+                [ids[i], ids[j]] = [ids[j], ids[i]];
+                await api(`/api/profiles/${encodeURIComponent(profile.id)}/highlights/${encodeURIComponent(selectedH.id)}/slides/reorder`, {
+                  method: 'POST',
+                  body: JSON.stringify({ slideIds: ids }),
+                });
+                await loadProfiles(true);
+              } else if (action === 'delete') {
+                if (!confirm('Delete this slide?')) return;
+                await api(`/api/profiles/${encodeURIComponent(profile.id)}/highlights/${encodeURIComponent(selectedH.id)}/slides/${encodeURIComponent(slideId)}`, {
+                  method: 'DELETE',
+                });
+                if (state.editingHighlightSlideId === slideId) state.editingHighlightSlideId = null;
+                await loadProfiles(true);
+                showToast('Slide deleted');
+              }
+            } catch (err) {
+              showToast(err.message, true);
+            }
+          });
+        });
+      });
+    }
+
     function renderWorkspace() {
       updateUnreadBadge();
 
@@ -2266,6 +3021,12 @@
       const badgeHtml = verifiedBadgeHtml(profile, true);
       const profileConvs = getScopedConversations(profile);
       const profileUnread = profileConvs.reduce((s, c) => s + Number(c.unreadForAdmin || 0), 0);
+      const storiesCount = Array.isArray(profile.stories) ? profile.stories.length : 0;
+      const highlightsCount = Array.isArray(profile.highlights) ? profile.highlights.length : 0;
+
+      if (plat !== 'instagram' && (state.activeTab === 'stories' || state.activeTab === 'highlights')) {
+        state.activeTab = 'posts';
+      }
 
       workspaceEl.innerHTML = `
         <div class="workspace-header">
@@ -2291,12 +3052,18 @@
 
         <div class="subtabs">
           <button class="subtab ${state.activeTab === 'posts' ? 'active' : ''}" data-tab="posts">${pMeta.contentName} (${profile.posts.length})</button>
+          ${plat === 'instagram' ? `<button class="subtab ${state.activeTab === 'stories' ? 'active' : ''}" data-tab="stories">Stories (${storiesCount})</button>` : ''}
+          ${plat === 'instagram' ? `<button class="subtab ${state.activeTab === 'highlights' ? 'active' : ''}" data-tab="highlights">Highlights (${highlightsCount})</button>` : ''}
           <button class="subtab ${state.activeTab === 'messages' ? 'active' : ''}" data-tab="messages">Messages (${profileConvs.length}) ${profileUnread > 0 ? `<span class="unread-badge" style="margin-left:4px;">${profileUnread}</span>` : ''}</button>
           <button class="subtab ${state.activeTab === 'settings' ? 'active' : ''}" data-tab="settings">Profile Settings</button>
         </div>
 
         ${state.activeTab === 'posts'
           ? renderPostsManager(profile)
+          : state.activeTab === 'stories'
+          ? renderStoriesManager(profile)
+          : state.activeTab === 'highlights'
+          ? renderHighlightsManager(profile)
           : state.activeTab === 'messages'
           ? renderMessagesShell(profile)
           : renderProfileForm(profile, false)}
@@ -2340,12 +3107,19 @@
         tab.addEventListener('click', () => {
           state.activeTab = tab.dataset.tab;
           state.editingPostId = null;
+          state.editingStoryId = null;
+          state.editingHighlightId = null;
+          state.editingHighlightSlideId = null;
           renderWorkspace();
         });
       });
 
       if (state.activeTab === 'posts') {
         bindPostsManager(profile);
+      } else if (state.activeTab === 'stories') {
+        bindStoriesManager(profile);
+      } else if (state.activeTab === 'highlights') {
+        bindHighlightsManager(profile);
       } else if (state.activeTab === 'messages') {
         renderConversationListOnly();
         if (profileConvs.length > 0 && (!state.selectedConvId || !profileConvs.some(c => c.id === state.selectedConvId))) {
