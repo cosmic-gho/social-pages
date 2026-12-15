@@ -403,8 +403,18 @@ async function pgInit() {
       sender TEXT NOT NULL,
       text TEXT NOT NULL DEFAULT '',
       image TEXT NOT NULL DEFAULT '',
+      reply_to_id TEXT NOT NULL DEFAULT '',
+      reply_to_sender TEXT NOT NULL DEFAULT '',
+      reply_to_text TEXT NOT NULL DEFAULT '',
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     );
+
+    ALTER TABLE messages ADD COLUMN IF NOT EXISTS reply_to_id TEXT NOT NULL DEFAULT '';
+    ALTER TABLE messages ADD COLUMN IF NOT EXISTS reply_to_sender TEXT NOT NULL DEFAULT '';
+    ALTER TABLE messages ADD COLUMN IF NOT EXISTS reply_to_text TEXT NOT NULL DEFAULT '';
+    ALTER TABLE messages ADD COLUMN IF NOT EXISTS audio TEXT NOT NULL DEFAULT '';
+    ALTER TABLE messages ADD COLUMN IF NOT EXISTS audio_duration INTEGER NOT NULL DEFAULT 0;
+    ALTER TABLE messages ADD COLUMN IF NOT EXISTS reactions TEXT NOT NULL DEFAULT '{}';
 
     CREATE INDEX IF NOT EXISTS messages_conv_created_idx
       ON messages (conversation_id, created_at ASC);
@@ -977,6 +987,17 @@ async function pgDeletePost(profileId, postId) {
   return { deleted: true };
 }
 
+function parseReactions(raw) {
+  if (!raw) return {};
+  if (typeof raw === 'object' && !Array.isArray(raw)) return raw;
+  try {
+    const parsed = JSON.parse(String(raw));
+    return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {};
+  } catch {
+    return {};
+  }
+}
+
 function mapMessageRow(row) {
   return {
     id: row.id,
@@ -984,6 +1005,12 @@ function mapMessageRow(row) {
     sender: row.sender === 'profile' ? 'profile' : 'visitor',
     text: row.text || '',
     image: row.image || '',
+    audio: row.audio || '',
+    audioDuration: Number(row.audio_duration || 0),
+    reactions: parseReactions(row.reactions),
+    replyToId: row.reply_to_id || '',
+    replyToSender: row.reply_to_sender || '',
+    replyToText: row.reply_to_text || '',
     createdAt: row.created_at instanceof Date ? row.created_at.toISOString() : String(row.created_at),
   };
 }
@@ -1092,20 +1119,38 @@ async function pgSendVisitorMessage(conversationId, visitorId, body) {
 
   const text = String(body.text || '').trim().slice(0, 4000);
   const image = String(body.image || '').trim().slice(0, 2000);
-  if (!text && !image) {
-    throw httpError(400, 'Message text or image is required.');
+  const audio = String(body.audio || '').trim().slice(0, 2000);
+  const audioDuration = Math.max(0, Math.min(600, Math.round(Number(body.audioDuration) || 0)));
+  if (!text && !image && !audio) {
+    throw httpError(400, 'Message text, image, or voice note is required.');
   }
 
   const visitorName = body.visitorName ? String(body.visitorName).trim().slice(0, 60) : null;
+  const rawReplyToId = String(body.replyToId || '').trim().slice(0, 100);
   const msgId = crypto.randomUUID();
   const client = await pool.connect();
   try {
     await client.query('BEGIN');
+    let replyToId = '';
+    let replyToSender = '';
+    let replyToText = '';
+    if (rawReplyToId) {
+      const refRes = await client.query(
+        'SELECT id, sender, text, image, audio FROM messages WHERE id = $1 AND conversation_id = $2 LIMIT 1',
+        [rawReplyToId, conversationId]
+      );
+      if (refRes.rows.length > 0) {
+        const ref = refRes.rows[0];
+        replyToId = ref.id;
+        replyToSender = ref.sender === 'profile' ? 'profile' : 'visitor';
+        replyToText = (ref.text || (ref.audio ? 'Voice message' : ref.image ? 'Photo' : '')).slice(0, 200);
+      }
+    }
     const ins = await client.query(
-      `INSERT INTO messages (id, conversation_id, sender, text, image)
-       VALUES ($1, $2, 'visitor', $3, $4)
+      `INSERT INTO messages (id, conversation_id, sender, text, image, audio, audio_duration, reply_to_id, reply_to_sender, reply_to_text)
+       VALUES ($1, $2, 'visitor', $3, $4, $5, $6, $7, $8, $9)
        RETURNING *`,
-      [msgId, conversationId, text, image]
+      [msgId, conversationId, text, image, audio, audioDuration, replyToId, replyToSender, replyToText]
     );
     await client.query(
       `UPDATE conversations
@@ -1146,6 +1191,7 @@ async function pgListConversations(profileId = null) {
        (SELECT COUNT(*)::int FROM messages m WHERE m.conversation_id = c.id) AS message_count,
        (SELECT m.text FROM messages m WHERE m.conversation_id = c.id ORDER BY m.created_at DESC LIMIT 1) AS last_text,
        (SELECT m.image FROM messages m WHERE m.conversation_id = c.id ORDER BY m.created_at DESC LIMIT 1) AS last_image,
+       (SELECT m.audio FROM messages m WHERE m.conversation_id = c.id ORDER BY m.created_at DESC LIMIT 1) AS last_audio,
        (SELECT m.sender FROM messages m WHERE m.conversation_id = c.id ORDER BY m.created_at DESC LIMIT 1) AS last_sender
      FROM conversations c
      JOIN profiles p ON p.id = c.profile_id
@@ -1159,7 +1205,7 @@ async function pgListConversations(profileId = null) {
     .map((r) => ({
       ...mapConversationRow(r),
       messageCount: Number(r.message_count || 0),
-      lastMessage: r.last_text || (r.last_image ? '[Photo]' : ''),
+      lastMessage: r.last_text || (r.last_audio ? '[Voice message]' : r.last_image ? '[Photo]' : ''),
       lastSender: r.last_sender || 'visitor',
       profile: {
         id: r.profile_id,
@@ -1222,20 +1268,38 @@ async function pgSendAdminMessage(conversationId, body) {
 
   const text = String(body.text || '').trim().slice(0, 4000);
   const image = String(body.image || '').trim().slice(0, 2000);
-  if (!text && !image) {
-    throw httpError(400, 'Message text or image is required.');
+  const audio = String(body.audio || '').trim().slice(0, 2000);
+  const audioDuration = Math.max(0, Math.min(600, Math.round(Number(body.audioDuration) || 0)));
+  if (!text && !image && !audio) {
+    throw httpError(400, 'Message text, image, or voice note is required.');
   }
   const sender = body.sender === 'visitor' ? 'visitor' : 'profile';
+  const rawReplyToId = String(body.replyToId || '').trim().slice(0, 100);
   const msgId = crypto.randomUUID();
 
   const client = await pool.connect();
   try {
     await client.query('BEGIN');
+    let replyToId = '';
+    let replyToSender = '';
+    let replyToText = '';
+    if (rawReplyToId) {
+      const refRes = await client.query(
+        'SELECT id, sender, text, image, audio FROM messages WHERE id = $1 AND conversation_id = $2 LIMIT 1',
+        [rawReplyToId, conversationId]
+      );
+      if (refRes.rows.length > 0) {
+        const ref = refRes.rows[0];
+        replyToId = ref.id;
+        replyToSender = ref.sender === 'profile' ? 'profile' : 'visitor';
+        replyToText = (ref.text || (ref.audio ? 'Voice message' : ref.image ? 'Photo' : '')).slice(0, 200);
+      }
+    }
     const ins = await client.query(
-      `INSERT INTO messages (id, conversation_id, sender, text, image)
-       VALUES ($1, $2, $3, $4, $5)
+      `INSERT INTO messages (id, conversation_id, sender, text, image, audio, audio_duration, reply_to_id, reply_to_sender, reply_to_text)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
        RETURNING *`,
-      [msgId, conversationId, sender, text, image]
+      [msgId, conversationId, sender, text, image, audio, audioDuration, replyToId, replyToSender, replyToText]
     );
     await client.query(
       'UPDATE conversations SET unread_for_admin = 0, updated_at = NOW() WHERE id = $1',
@@ -1261,6 +1325,43 @@ async function pgDeleteMessage(messageId) {
   const res = await pool.query('DELETE FROM messages WHERE id = $1 RETURNING id', [messageId]);
   if (res.rows.length === 0) throw httpError(404, 'Message not found.');
   return { deleted: true };
+}
+
+async function pgToggleReaction(conversationId, messageId, actor, rawEmoji) {
+  const emoji = String(rawEmoji || '').trim().slice(0, 16);
+  const res = await pool.query(
+    'SELECT * FROM messages WHERE id = $1 AND conversation_id = $2 LIMIT 1',
+    [messageId, conversationId]
+  );
+  if (res.rows.length === 0) throw httpError(404, 'Message not found.');
+
+  const reactions = parseReactions(res.rows[0].reactions);
+  if (!emoji || reactions[actor] === emoji) {
+    delete reactions[actor];
+  } else {
+    reactions[actor] = emoji;
+  }
+
+  const upd = await pool.query(
+    'UPDATE messages SET reactions = $3 WHERE id = $1 AND conversation_id = $2 RETURNING *',
+    [messageId, conversationId, JSON.stringify(reactions)]
+  );
+  return { message: mapMessageRow(upd.rows[0]) };
+}
+
+async function pgToggleVisitorReaction(conversationId, visitorId, messageId, emoji) {
+  const cleanVisitorId = String(visitorId || '').trim();
+  const convRes = await pool.query(
+    'SELECT id FROM conversations WHERE id = $1 AND visitor_id = $2 LIMIT 1',
+    [conversationId, cleanVisitorId]
+  );
+  if (convRes.rows.length === 0) throw httpError(404, 'Conversation not found.');
+  return pgToggleReaction(conversationId, messageId, 'visitor', emoji);
+}
+
+async function pgToggleAdminReaction(conversationId, messageId, emoji, actor = 'profile') {
+  const side = actor === 'visitor' ? 'visitor' : 'profile';
+  return pgToggleReaction(conversationId, messageId, side, emoji);
 }
 
 // --- Stories (PostgreSQL) ---
@@ -1919,17 +2020,27 @@ const jsonStore = {
     if (!conv) throw httpError(404, 'Conversation not found.');
     const text = String(body.text || '').trim().slice(0, 4000);
     const image = String(body.image || '').trim().slice(0, 2000);
-    if (!text && !image) throw httpError(400, 'Message text or image is required.');
+    const audio = String(body.audio || '').trim().slice(0, 2000);
+    const audioDuration = Math.max(0, Math.min(600, Math.round(Number(body.audioDuration) || 0)));
+    if (!text && !image && !audio) throw httpError(400, 'Message text, image, or voice note is required.');
     const now = new Date().toISOString();
+    conv.messages = conv.messages || [];
+    const rawReplyId = String(body.replyToId || '').trim();
+    const ref = rawReplyId ? conv.messages.find((m) => m.id === rawReplyId) : null;
     const message = {
       id: crypto.randomUUID(),
       conversationId,
       sender: 'visitor',
       text,
       image,
+      audio,
+      audioDuration,
+      reactions: {},
+      replyToId: ref ? ref.id : '',
+      replyToSender: ref ? ref.sender : '',
+      replyToText: ref ? (ref.text || (ref.audio ? 'Voice message' : ref.image ? 'Photo' : '')).slice(0, 200) : '',
       createdAt: now,
     };
-    conv.messages = conv.messages || [];
     conv.messages.push(message);
     conv.unreadForAdmin = Number(conv.unreadForAdmin || 0) + 1;
     conv.updatedAt = now;
@@ -1950,7 +2061,7 @@ const jsonStore = {
         return {
           ...meta,
           messageCount: messages.length,
-          lastMessage: last ? (last.text || (last.image ? '[Photo]' : '')) : '',
+          lastMessage: last ? (last.text || (last.audio ? '[Voice message]' : last.image ? '[Photo]' : '')) : '',
           lastSender: last ? last.sender : 'visitor',
           profile: {
             id: p.id,
@@ -1991,17 +2102,27 @@ const jsonStore = {
     if (!conv) throw httpError(404, 'Conversation not found.');
     const text = String(body.text || '').trim().slice(0, 4000);
     const image = String(body.image || '').trim().slice(0, 2000);
-    if (!text && !image) throw httpError(400, 'Message text or image is required.');
+    const audio = String(body.audio || '').trim().slice(0, 2000);
+    const audioDuration = Math.max(0, Math.min(600, Math.round(Number(body.audioDuration) || 0)));
+    if (!text && !image && !audio) throw httpError(400, 'Message text, image, or voice note is required.');
     const now = new Date().toISOString();
+    conv.messages = conv.messages || [];
+    const rawReplyId = String(body.replyToId || '').trim();
+    const ref = rawReplyId ? conv.messages.find((m) => m.id === rawReplyId) : null;
     const message = {
       id: crypto.randomUUID(),
       conversationId,
       sender: body.sender === 'visitor' ? 'visitor' : 'profile',
       text,
       image,
+      audio,
+      audioDuration,
+      reactions: {},
+      replyToId: ref ? ref.id : '',
+      replyToSender: ref ? ref.sender : '',
+      replyToText: ref ? (ref.text || (ref.audio ? 'Voice message' : ref.image ? 'Photo' : '')).slice(0, 200) : '',
       createdAt: now,
     };
-    conv.messages = conv.messages || [];
     conv.messages.push(message);
     conv.unreadForAdmin = 0;
     conv.updatedAt = now;
@@ -2027,6 +2148,35 @@ const jsonStore = {
       }
     }
     throw httpError(404, 'Message not found.');
+  },
+  async toggleVisitorReaction(conversationId, visitorId, messageId, emoji) {
+    const data = jsonRead();
+    const conv = data.conversations.find(
+      (c) => c.id === conversationId && c.visitorId === String(visitorId || '').trim()
+    );
+    if (!conv) throw httpError(404, 'Conversation not found.');
+    const msg = (conv.messages || []).find((m) => m.id === messageId);
+    if (!msg) throw httpError(404, 'Message not found.');
+    msg.reactions = parseReactions(msg.reactions);
+    const clean = String(emoji || '').trim().slice(0, 16);
+    if (!clean || msg.reactions.visitor === clean) delete msg.reactions.visitor;
+    else msg.reactions.visitor = clean;
+    jsonWrite(data);
+    return { message: msg };
+  },
+  async toggleAdminReaction(conversationId, messageId, emoji, actor = 'profile') {
+    const data = jsonRead();
+    const conv = data.conversations.find((c) => c.id === conversationId);
+    if (!conv) throw httpError(404, 'Conversation not found.');
+    const msg = (conv.messages || []).find((m) => m.id === messageId);
+    if (!msg) throw httpError(404, 'Message not found.');
+    const side = actor === 'visitor' ? 'visitor' : 'profile';
+    msg.reactions = parseReactions(msg.reactions);
+    const clean = String(emoji || '').trim().slice(0, 16);
+    if (!clean || msg.reactions[side] === clean) delete msg.reactions[side];
+    else msg.reactions[side] = clean;
+    jsonWrite(data);
+    return { message: msg };
   },
   async createStory(profileId, body) {
     const data = jsonRead();
@@ -2277,6 +2427,8 @@ const pgStore = {
   sendAdminMessage: pgSendAdminMessage,
   deleteConversation: pgDeleteConversation,
   deleteMessage: pgDeleteMessage,
+  toggleVisitorReaction: pgToggleVisitorReaction,
+  toggleAdminReaction: pgToggleAdminReaction,
 };
 
 const store = USE_POSTGRES ? pgStore : jsonStore;

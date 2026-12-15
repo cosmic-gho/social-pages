@@ -997,6 +997,105 @@
       color: var(--danger);
     }
 
+    .admin-msg-reply-btn {
+      background: none;
+      border: none;
+      color: var(--muted);
+      cursor: pointer;
+      font-size: 11px;
+    }
+
+    .admin-msg-reply-btn:hover {
+      color: var(--blue);
+    }
+
+    .admin-quoted {
+      font-size: 12px;
+      color: rgba(255, 255, 255, 0.72);
+      background: rgba(255, 255, 255, 0.08);
+      border-left: 3px solid var(--blue);
+      border-radius: 8px;
+      padding: 4px 8px;
+      margin-bottom: 4px;
+      max-width: 100%;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .admin-replying-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 6px 10px;
+      border-radius: 10px;
+      background: rgba(29, 155, 240, 0.14);
+      border-left: 3px solid var(--blue);
+      font-size: 12.5px;
+    }
+
+    .admin-replying-text {
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      color: var(--text);
+    }
+
+    .admin-msg-audio {
+      width: 240px;
+      max-width: 100%;
+      height: 36px;
+      margin-bottom: 4px;
+      border-radius: 999px;
+    }
+
+    .admin-rx-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: #22252b;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 2px 8px;
+      font-size: 12.5px;
+      margin-top: 3px;
+    }
+
+    .admin-rx-bar {
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      margin-top: 4px;
+      background: #1c1f24;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 2px 6px;
+    }
+
+    .admin-rx-bar button {
+      background: transparent;
+      border: none;
+      cursor: pointer;
+      font-size: 14px;
+      padding: 2px 4px;
+      border-radius: 50%;
+    }
+
+    .admin-rx-bar button:hover {
+      background: rgba(255, 255, 255, 0.12);
+    }
+
+    .admin-rec-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      color: #ff4d5a;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
     .conv-reply-form {
       padding: 10px 12px;
       border-top: 1px solid var(--border);
@@ -1204,6 +1303,7 @@
       totalUnread: 0,
       selectedConvId: null,
       activeConvData: null,
+      replyingToMsg: null,
     };
 
     const profileListEl = document.getElementById('profile-list');
@@ -2126,14 +2226,17 @@
     }
 
     async function openConversation(convId, silent = false) {
+      if (state.selectedConvId !== convId) {
+        state.replyingToMsg = null;
+      }
       state.selectedConvId = convId;
       try {
         const data = await api(`/api/admin/conversations/${encodeURIComponent(convId)}`);
-        const prevCount = state.activeConvData?.conversation?.id === convId
-          ? (state.activeConvData.messages || []).length
-          : -1;
-        const prevLast = state.activeConvData?.messages?.[state.activeConvData.messages.length - 1]?.id;
-        const nextLast = data.messages?.[data.messages.length - 1]?.id;
+        const sig = (arr) => (arr || []).map(m => `${m.id}:${JSON.stringify(m.reactions || {})}`).join('|');
+        const prevSig = state.activeConvData?.conversation?.id === convId
+          ? sig(state.activeConvData.messages)
+          : '';
+        const nextSig = sig(data.messages);
 
         state.activeConvData = data;
         // Mark read in local list immediately
@@ -2147,7 +2250,7 @@
         if (!silent) {
           renderConversationListOnly();
           renderActiveThreadOnly(true);
-        } else if (prevCount !== data.messages.length || prevLast !== nextLast) {
+        } else if (prevSig !== nextSig && !adminRecActive) {
           renderActiveThreadOnly(false);
         }
       } catch (err) {
@@ -2203,11 +2306,11 @@
             <div class="conv-item-top">
               <div class="conv-item-title">
                 <span class="plat-badge ${escapeHtml(c.profile.platform)}">${pMeta.short}</span>
-                <span>${state.viewingInbox ? escapeHtml(c.profile.username) : escapeHtml(shortVisitor)}</span>
+                <span>${escapeHtml(shortVisitor)}</span>
               </div>
               ${c.unreadForAdmin > 0 ? `<span class="unread-badge">${c.unreadForAdmin}</span>` : `<span style="font-size:11px;color:var(--muted);">${formatShortTime(c.updatedAt)}</span>`}
             </div>
-            ${state.viewingInbox ? `<div style="font-size:11.5px;color:var(--muted);margin-bottom:2px;">${escapeHtml(shortVisitor)}</div>` : ''}
+            ${state.viewingInbox ? `<div style="font-size:11.5px;color:var(--blue);margin-bottom:2px;">→ ${escapeHtml(c.profile.username)}</div>` : ''}
             <div class="conv-item-preview">${c.lastSender === 'profile' ? 'You: ' : ''}${escapeHtml(c.lastMessage)}</div>
           </div>
         `;
@@ -2216,6 +2319,27 @@
       listEl.querySelectorAll('.conv-item').forEach(el => {
         el.addEventListener('click', () => openConversation(el.dataset.convId, false));
       });
+    }
+
+    let adminRecActive = false;
+    let adminRecorder = null;
+    let adminRecStream = null;
+    let adminRecChunks = [];
+    let adminRecStart = 0;
+    let adminRecTimer = null;
+    let adminRecCancelled = false;
+    const ADMIN_EMOJIS = ['❤️', '😂', '😮', '😢', '🙏', '👍'];
+
+    function stopAdminRecTracks() {
+      adminRecActive = false;
+      if (adminRecTimer) {
+        clearInterval(adminRecTimer);
+        adminRecTimer = null;
+      }
+      if (adminRecStream) {
+        adminRecStream.getTracks().forEach(t => t.stop());
+        adminRecStream = null;
+      }
     }
 
     function renderActiveThreadOnly(forceScroll = false) {
@@ -2256,30 +2380,67 @@
         </div>
 
         <div class="conv-messages" id="conv-messages">
-          ${messages.length === 0 ? '<div class="empty-box" style="border:none;">No messages yet.</div>' : messages.map(m => `
+          ${messages.length === 0 ? '<div class="empty-box" style="border:none;">No messages yet.</div>' : messages.map(m => {
+            const quotedHtml = (m.replyToText || m.replyToId)
+              ? `<div class="admin-quoted">↩ ${m.replyToSender === 'profile' ? escapeHtml(profile.username) : escapeHtml(visitorLabel)}: ${escapeHtml(m.replyToText || 'Message')}</div>`
+              : '';
+            const rxList = Object.values(m.reactions || {}).filter(Boolean);
+            const rxHtml = rxList.length > 0
+              ? `<div class="admin-rx-pill">${escapeHtml([...new Set(rxList)].join(''))}${rxList.length > 1 ? ` <span>${rxList.length}</span>` : ''}</div>`
+              : '';
+            const audioHtml = m.audio
+              ? `<audio class="admin-msg-audio" controls preload="metadata" src="${escapeHtml(m.audio)}"></audio>`
+              : '';
+            return `
             <div class="admin-msg ${m.sender === 'profile' ? 'profile' : 'visitor'}">
+              ${quotedHtml}
               ${m.image ? `<img class="admin-msg-img" src="${escapeHtml(m.image)}" referrerpolicy="no-referrer" alt="">` : ''}
+              ${audioHtml}
               ${m.text ? `<div class="admin-msg-bubble">${escapeHtml(m.text)}</div>` : ''}
+              ${rxHtml}
               <div class="admin-msg-meta">
                 <span>${m.sender === 'profile' ? escapeHtml(profile.username) : escapeHtml(visitorLabel)} · ${formatShortTime(m.createdAt)}</span>
+                <button type="button" class="admin-msg-reply-btn" data-toggle-rx="${escapeHtml(m.id)}">React</button>
+                <button type="button" class="admin-msg-reply-btn" data-reply-msg="${escapeHtml(m.id)}">Reply</button>
                 <button type="button" class="admin-msg-del" data-del-msg="${escapeHtml(m.id)}">Delete</button>
               </div>
+              <div class="admin-rx-bar hidden" data-rx-bar="${escapeHtml(m.id)}">
+                ${ADMIN_EMOJIS.map(em => `<button type="button" data-pick-rx="${escapeHtml(m.id)}" data-emoji="${em}">${em}</button>`).join('')}
+              </div>
             </div>
-          `).join('')}
+          `;
+          }).join('')}
         </div>
 
         <form class="conv-reply-form" id="admin-reply-form">
-          <div class="conv-reply-row">
+          ${state.replyingToMsg ? `
+            <div class="admin-replying-bar">
+              <div class="admin-replying-text">
+                <strong>Replying to ${state.replyingToMsg.sender === 'profile' ? escapeHtml(profile.username) : escapeHtml(visitorLabel)}:</strong>
+                ${escapeHtml(state.replyingToMsg.text || (state.replyingToMsg.audio ? 'Voice message' : 'Photo'))}
+              </div>
+              <button type="button" class="admin-msg-del" id="cancel-admin-reply" style="font-size:13px;">✕</button>
+            </div>
+          ` : ''}
+          <div class="conv-reply-row hidden" id="admin-rec-row">
+            <span class="admin-rec-badge">● Recording <span id="admin-rec-sec">0:00</span></span>
+            <div style="flex:1;"></div>
+            <button type="button" class="btn btn-sm" id="admin-rec-cancel">Cancel</button>
+            <button type="button" class="btn btn-primary btn-sm" id="admin-rec-send">Send Voice</button>
+          </div>
+          <div class="conv-reply-row" id="admin-text-row">
             <select id="admin-reply-sender" title="Send as">
               <option value="profile" ${prevSender === 'profile' ? 'selected' : ''}>As ${escapeHtml(profile.username)}</option>
-              <option value="visitor" ${prevSender === 'visitor' ? 'selected' : ''}>As Visitor</option>
+              <option value="visitor" ${prevSender === 'visitor' ? 'selected' : ''}>As ${escapeHtml(visitorLabel)}</option>
             </select>
             <input type="text" id="admin-reply-input" placeholder="Reply as ${escapeHtml(profile.username)}..." value="${escapeHtml(prevDraft)}" autocomplete="off">
+            <button type="button" class="btn btn-sm" id="admin-reply-upload" title="Send photo">Photo</button>
+            <button type="button" class="btn btn-sm" id="admin-rec-start" title="Record voice note">Mic</button>
             <button type="submit" class="btn btn-primary btn-sm">Send</button>
           </div>
-          <div class="conv-reply-row">
-            <input type="text" id="admin-reply-image" placeholder="Optional image URL..." value="${escapeHtml(prevImgDraft)}" style="font-size:12.5px;padding:6px 12px;">
-            <button type="button" class="btn btn-sm" id="admin-reply-upload">Upload</button>
+          <div class="conv-reply-row ${prevImgDraft ? '' : 'hidden'}" id="admin-img-preview-row">
+            <input type="text" id="admin-reply-image" placeholder="Attached photo URL..." value="${escapeHtml(prevImgDraft)}" style="font-size:12.5px;padding:6px 12px;">
+            <button type="button" class="btn btn-sm" id="admin-clear-img">Remove</button>
           </div>
         </form>
       `;
@@ -2309,6 +2470,49 @@
         }
       });
 
+      threadEl.querySelectorAll('[data-toggle-rx]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const bar = threadEl.querySelector(`[data-rx-bar="${CSS.escape(btn.dataset.toggleRx)}"]`);
+          if (bar) bar.classList.toggle('hidden');
+        });
+      });
+
+      threadEl.querySelectorAll('[data-pick-rx]').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          const msgId = btn.dataset.pickRx;
+          const emoji = btn.dataset.emoji;
+          const actor = document.getElementById('admin-reply-sender')?.value || 'profile';
+          try {
+            await api(`/api/admin/conversations/${encodeURIComponent(conversation.id)}/messages/${encodeURIComponent(msgId)}/reaction`, {
+              method: 'POST',
+              body: JSON.stringify({ emoji, actor }),
+            });
+            await openConversation(conversation.id, false);
+          } catch (err) {
+            showToast(err.message, true);
+          }
+        });
+      });
+
+      threadEl.querySelectorAll('[data-reply-msg]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const target = messages.find(x => x.id === btn.dataset.replyMsg);
+          if (!target) return;
+          state.replyingToMsg = target;
+          renderActiveThreadOnly(false);
+          const inp = document.getElementById('admin-reply-input');
+          if (inp) inp.focus();
+        });
+      });
+
+      const cancelAdminReplyBtn = document.getElementById('cancel-admin-reply');
+      if (cancelAdminReplyBtn) {
+        cancelAdminReplyBtn.addEventListener('click', () => {
+          state.replyingToMsg = null;
+          renderActiveThreadOnly(false);
+        });
+      }
+
       threadEl.querySelectorAll('[data-del-msg]').forEach(btn => {
         btn.addEventListener('click', async () => {
           try {
@@ -2325,7 +2529,95 @@
       document.getElementById('admin-reply-upload').addEventListener('click', () => {
         pickAndUploadImage(url => {
           document.getElementById('admin-reply-image').value = url;
+          document.getElementById('admin-img-preview-row').classList.remove('hidden');
         });
+      });
+
+      document.getElementById('admin-clear-img').addEventListener('click', () => {
+        document.getElementById('admin-reply-image').value = '';
+        document.getElementById('admin-img-preview-row').classList.add('hidden');
+      });
+
+      // Admin Voice Note Recording
+      const recRow = document.getElementById('admin-rec-row');
+      const textRow = document.getElementById('admin-text-row');
+      const recSecEl = document.getElementById('admin-rec-sec');
+
+      document.getElementById('admin-rec-start').addEventListener('click', async () => {
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof MediaRecorder === 'undefined') {
+          return showToast('Voice recording not supported in this browser.', true);
+        }
+        try {
+          adminRecStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+          const preferred = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg'];
+          const mimeType = preferred.find(t => MediaRecorder.isTypeSupported(t)) || '';
+          adminRecorder = mimeType ? new MediaRecorder(adminRecStream, { mimeType }) : new MediaRecorder(adminRecStream);
+          adminRecChunks = [];
+          adminRecCancelled = false;
+          adminRecActive = true;
+          adminRecStart = Date.now();
+          recSecEl.textContent = '0:00';
+
+          adminRecorder.ondataavailable = (ev) => {
+            if (ev.data && ev.data.size > 0) adminRecChunks.push(ev.data);
+          };
+
+          adminRecorder.onstop = async () => {
+            const dur = Math.max(1, Math.round((Date.now() - adminRecStart) / 1000));
+            const type = (adminRecorder && adminRecorder.mimeType) || 'audio/webm';
+            stopAdminRecTracks();
+            recRow.classList.add('hidden');
+            textRow.classList.remove('hidden');
+            if (adminRecCancelled || adminRecChunks.length === 0) return;
+
+            const blob = new Blob(adminRecChunks, { type });
+            const ext = type.includes('mp4') ? 'm4a' : type.includes('ogg') ? 'ogg' : 'webm';
+            const fd = new FormData();
+            fd.append('file', blob, `voice-${Date.now()}.${ext}`);
+            showToast('Uploading voice note...');
+            try {
+              const up = await api('/api/upload', { method: 'POST', body: fd });
+              const sender = document.getElementById('admin-reply-sender')?.value || 'profile';
+              const replyToId = state.replyingToMsg ? state.replyingToMsg.id : '';
+              await api(`/api/admin/conversations/${encodeURIComponent(conversation.id)}/messages`, {
+                method: 'POST',
+                body: JSON.stringify({ audio: up.url, audioDuration: dur, sender, replyToId }),
+              });
+              state.replyingToMsg = null;
+              await openConversation(conversation.id, false);
+              await loadConversations(true);
+              showToast('Voice note sent');
+            } catch (err) {
+              showToast(err.message, true);
+            }
+          };
+
+          adminRecorder.start();
+          textRow.classList.add('hidden');
+          recRow.classList.remove('hidden');
+          adminRecTimer = setInterval(() => {
+            const s = Math.floor((Date.now() - adminRecStart) / 1000);
+            recSecEl.textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+          }, 300);
+        } catch {
+          showToast('Microphone permission denied.', true);
+          stopAdminRecTracks();
+        }
+      });
+
+      document.getElementById('admin-rec-cancel').addEventListener('click', () => {
+        adminRecCancelled = true;
+        if (adminRecorder && adminRecorder.state !== 'inactive') adminRecorder.stop();
+        else {
+          stopAdminRecTracks();
+          recRow.classList.add('hidden');
+          textRow.classList.remove('hidden');
+        }
+      });
+
+      document.getElementById('admin-rec-send').addEventListener('click', () => {
+        adminRecCancelled = false;
+        if (adminRecorder && adminRecorder.state !== 'inactive') adminRecorder.stop();
       });
 
       document.getElementById('admin-reply-form').addEventListener('submit', async (e) => {
@@ -2333,14 +2625,17 @@
         const text = document.getElementById('admin-reply-input').value.trim();
         const image = document.getElementById('admin-reply-image').value.trim();
         const sender = document.getElementById('admin-reply-sender').value;
+        const replyToId = state.replyingToMsg ? state.replyingToMsg.id : '';
         if (!text && !image) return;
         try {
           await api(`/api/admin/conversations/${encodeURIComponent(conversation.id)}/messages`, {
             method: 'POST',
-            body: JSON.stringify({ text, image, sender }),
+            body: JSON.stringify({ text, image, sender, replyToId }),
           });
           document.getElementById('admin-reply-input').value = '';
           document.getElementById('admin-reply-image').value = '';
+          document.getElementById('admin-img-preview-row').classList.add('hidden');
+          state.replyingToMsg = null;
           await openConversation(conversation.id, false);
           await loadConversations(true);
         } catch (err) {

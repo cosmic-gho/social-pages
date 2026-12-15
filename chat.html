@@ -27,16 +27,16 @@
     }
 
     body[data-platform="instagram"] {
-      --bg: #000000;
-      --surface: #121212;
-      --border: #262626;
+      --bg: #0b0e13;
+      --surface: #151921;
+      --border: rgba(255, 255, 255, 0.08);
       --text: #f5f5f5;
-      --muted: #a8a8a8;
-      --accent: #0095f6;
+      --muted: #a0a8b0;
+      --accent: #4f7df9;
       --out-bg: linear-gradient(135deg, #3797f0 0%, #5b51d8 58%, #833ab4 100%);
-      --in-bg: #262626;
-      --composer-bg: #000000;
-      --composer-border: #363636;
+      --in-bg: #262930;
+      --composer-bg: #252830;
+      --composer-border: rgba(255, 255, 255, 0.08);
       --radius-out: 22px;
       --radius-in: 22px;
     }
@@ -83,6 +83,7 @@
       background: var(--bg);
       border-left: 1px solid rgba(255, 255, 255, 0.06);
       border-right: 1px solid rgba(255, 255, 255, 0.06);
+      position: relative;
     }
 
     @media (max-width: 600px) {
@@ -103,6 +104,11 @@
       border-bottom: 1px solid var(--border);
       background: rgba(0, 0, 0, 0.85);
       backdrop-filter: blur(12px);
+    }
+
+    body[data-platform="instagram"] .chat-header {
+      background: rgba(11, 14, 19, 0.92);
+      border-bottom: none;
     }
 
     body[data-platform="tiktok"] .chat-header {
@@ -160,7 +166,6 @@
       justify-content: center;
       font-weight: 700;
       font-size: 15px;
-      position: relative;
     }
 
     .header-avatar img {
@@ -240,12 +245,12 @@
     body[data-platform="instagram"] .intro-card,
     body[data-platform="tiktok"] .intro-card {
       border-bottom: none;
-      padding-bottom: 20px;
+      padding-bottom: 18px;
     }
 
     .intro-avatar {
-      width: 72px;
-      height: 72px;
+      width: 78px;
+      height: 78px;
       border-radius: 50%;
       background: #2f3336;
       overflow: hidden;
@@ -254,7 +259,7 @@
       justify-content: center;
       font-size: 28px;
       font-weight: 800;
-      margin-bottom: 10px;
+      margin-bottom: 12px;
     }
 
     .intro-avatar img {
@@ -267,7 +272,7 @@
       display: inline-flex;
       align-items: center;
       gap: 5px;
-      font-size: 17px;
+      font-size: 18px;
       font-weight: 800;
     }
 
@@ -288,6 +293,18 @@
       font-size: 13px;
       color: var(--muted);
       margin-top: 8px;
+    }
+
+    .ig-business-link {
+      margin-top: 14px;
+      font-size: 13.5px;
+      font-weight: 600;
+      color: #6b8cff;
+      cursor: pointer;
+    }
+
+    .ig-business-link:hover {
+      text-decoration: underline;
     }
 
     .view-profile-pill {
@@ -325,6 +342,14 @@
       align-items: flex-end;
       gap: 8px;
       max-width: 100%;
+      position: relative;
+      transition: background 0.35s;
+      border-radius: 14px;
+      padding: 2px 0;
+    }
+
+    .msg-row.highlight-flash {
+      background: rgba(255, 255, 255, 0.12);
     }
 
     .msg-row.outgoing {
@@ -362,7 +387,7 @@
     .msg-col {
       display: flex;
       flex-direction: column;
-      max-width: 76%;
+      max-width: 75%;
     }
 
     .msg-row.outgoing .msg-col {
@@ -371,6 +396,388 @@
 
     .msg-row.incoming .msg-col {
       align-items: flex-start;
+    }
+
+    .msg-bubble-line {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      max-width: 100%;
+    }
+
+    .msg-row.outgoing .msg-bubble-line {
+      flex-direction: row-reverse;
+    }
+
+    .msg-hover-actions {
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      flex-shrink: 0;
+    }
+
+    .msg-reply-trigger {
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      opacity: 0.25;
+      flex-shrink: 0;
+      transition: opacity 0.15s, background 0.15s, color 0.15s;
+    }
+
+    .msg-row:hover .msg-reply-trigger,
+    .msg-reply-trigger:focus-visible {
+      opacity: 1;
+    }
+
+    @media (hover: none) {
+      .msg-reply-trigger {
+        opacity: 0.65;
+      }
+    }
+
+    .msg-reply-trigger:hover {
+      background: rgba(255, 255, 255, 0.1);
+      color: var(--text);
+    }
+
+    .msg-reply-trigger svg {
+      width: 16px;
+      height: 16px;
+      display: block;
+    }
+
+    /* Emoji Reactions Pill + Floating Picker */
+    .msg-reactions {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      background: #22252b;
+      border: 1.5px solid var(--bg);
+      border-radius: 999px;
+      padding: 2px 7px;
+      margin-top: -8px;
+      z-index: 2;
+      font-size: 13px;
+      line-height: 1.2;
+      cursor: pointer;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+    }
+
+    .msg-reactions-count {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--muted);
+      margin-left: 2px;
+    }
+
+    .reaction-picker-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 420;
+      display: none;
+    }
+
+    .reaction-picker-backdrop.show {
+      display: block;
+    }
+
+    .reaction-picker {
+      position: fixed;
+      z-index: 430;
+      background: #262930;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 999px;
+      padding: 6px 10px;
+      display: none;
+      align-items: center;
+      gap: 4px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.65);
+    }
+
+    .reaction-picker.show {
+      display: inline-flex;
+    }
+
+    .reaction-pick-btn {
+      background: transparent;
+      border: none;
+      font-size: 22px;
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.12s, background 0.12s;
+    }
+
+    .reaction-pick-btn:hover {
+      transform: scale(1.25);
+      background: rgba(255, 255, 255, 0.1);
+    }
+
+    .reaction-pick-btn.selected {
+      background: rgba(255, 255, 255, 0.18);
+    }
+
+    /* Voice Note Bubble Player */
+    .voice-bubble {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 210px;
+      max-width: 270px;
+      padding: 9px 12px;
+      border-radius: 22px;
+    }
+
+    .msg-row.outgoing .voice-bubble {
+      background: var(--out-bg);
+      color: #fff;
+      border-radius: var(--radius-out);
+    }
+
+    .msg-row.incoming .voice-bubble {
+      background: var(--in-bg);
+      color: var(--text);
+      border-radius: var(--radius-in);
+    }
+
+    .voice-play-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: none;
+      background: rgba(255, 255, 255, 0.22);
+      color: #fff;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .voice-play-btn svg {
+      width: 16px;
+      height: 16px;
+      fill: currentColor;
+      display: block;
+    }
+
+    .voice-wave {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      gap: 2.5px;
+      height: 26px;
+      cursor: pointer;
+    }
+
+    .voice-bar {
+      flex: 1;
+      border-radius: 99px;
+      background: rgba(255, 255, 255, 0.38);
+      min-height: 4px;
+      transition: background 0.12s;
+    }
+
+    .voice-bar.played {
+      background: #ffffff;
+    }
+
+    .voice-dur {
+      font-size: 12px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      opacity: 0.9;
+      flex-shrink: 0;
+    }
+
+    /* Attached Photo Preview Bar & Voice Recording Bar */
+    .attached-photo-bar {
+      display: none;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 12px;
+      margin-bottom: 8px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+    }
+
+    .attached-photo-bar.show {
+      display: flex;
+    }
+
+    .attached-photo-bar img {
+      height: 54px;
+      width: 54px;
+      object-fit: cover;
+      border-radius: 10px;
+    }
+
+    .attached-photo-bar span {
+      flex: 1;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .recording-bar {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--composer-bg);
+      border: 1px solid rgba(244, 33, 46, 0.45);
+      border-radius: 9999px;
+      padding: 6px 8px 6px 14px;
+    }
+
+    .recording-bar.show {
+      display: flex;
+    }
+
+    .recording-indicator {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 14px;
+      font-weight: 700;
+      color: #fff;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .rec-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #f4212e;
+      animation: recPulse 1s infinite;
+    }
+
+    @keyframes recPulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.35; transform: scale(0.8); }
+    }
+
+    .recording-actions {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .rec-cancel-btn {
+      background: rgba(255, 255, 255, 0.12);
+      border: none;
+      color: #fff;
+      border-radius: 999px;
+      padding: 7px 12px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .rec-send-btn {
+      background: var(--accent);
+      border: none;
+      color: #fff;
+      border-radius: 999px;
+      padding: 7px 14px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .x-mic-btn {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      background: transparent;
+      color: var(--accent);
+      border: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    body[data-platform="instagram"] .x-mic-btn {
+      display: none;
+    }
+
+    body[data-platform="tiktok"] .x-mic-btn {
+      color: var(--muted);
+    }
+
+    .x-mic-btn svg {
+      width: 19px;
+      height: 19px;
+      display: block;
+    }
+
+    /* Quoted Reply Display inside Message */
+    .quoted-wrap {
+      display: flex;
+      flex-direction: column;
+      margin-bottom: 4px;
+      max-width: 100%;
+      cursor: pointer;
+    }
+
+    .msg-row.outgoing .quoted-wrap {
+      align-items: flex-end;
+    }
+
+    .msg-row.incoming .quoted-wrap {
+      align-items: flex-start;
+    }
+
+    .quoted-label {
+      font-size: 11px;
+      color: var(--muted);
+      margin-bottom: 3px;
+      padding: 0 4px;
+    }
+
+    .quoted-box {
+      display: flex;
+      align-items: stretch;
+      gap: 8px;
+      max-width: 100%;
+    }
+
+    .msg-row.outgoing .quoted-box {
+      flex-direction: row-reverse;
+    }
+
+    .quoted-bar {
+      width: 3px;
+      border-radius: 99px;
+      background: rgba(255, 255, 255, 0.35);
+      flex-shrink: 0;
+    }
+
+    .quoted-text {
+      background: rgba(255, 255, 255, 0.09);
+      color: rgba(255, 255, 255, 0.72);
+      padding: 6px 11px;
+      border-radius: 14px;
+      font-size: 13px;
+      line-height: 1.3;
+      max-width: 240px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
     .msg-bubble {
@@ -409,12 +816,100 @@
       padding: 0 4px;
     }
 
+    /* Instagram Community Standards Banner for New Chats */
+    .ig-safety-banner {
+      display: none;
+      position: relative;
+      background: rgba(255, 255, 255, 0.11);
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      padding: 16px 36px 16px 20px;
+      text-align: center;
+      flex-shrink: 0;
+    }
+
+    .ig-safety-banner.show {
+      display: block;
+    }
+
+    .ig-safety-close {
+      position: absolute;
+      top: 10px;
+      right: 12px;
+      background: transparent;
+      border: none;
+      color: rgba(255, 255, 255, 0.8);
+      font-size: 18px;
+      line-height: 1;
+      cursor: pointer;
+      padding: 4px;
+    }
+
+    .ig-safety-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: #ffffff;
+      margin-bottom: 5px;
+    }
+
+    .ig-safety-text {
+      font-size: 13px;
+      color: rgba(255, 255, 255, 0.85);
+      line-height: 1.4;
+    }
+
+    .ig-safety-text a {
+      color: #6b8cff;
+      font-weight: 600;
+    }
+
+    /* Active Reply Preview Bar above Composer */
+    .reply-preview-bar {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 14px;
+      border-top: 1px solid var(--border);
+      background: var(--surface);
+      flex-shrink: 0;
+    }
+
+    .reply-preview-bar.show {
+      display: flex;
+    }
+
+    .reply-preview-info {
+      min-width: 0;
+      flex: 1;
+      border-left: 3px solid var(--accent);
+      padding-left: 10px;
+    }
+
+    .reply-preview-who {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .reply-preview-snippet {
+      font-size: 12.5px;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
     /* Composer */
     .composer-wrap {
       flex-shrink: 0;
       padding: 10px 12px calc(10px + env(safe-area-inset-bottom));
       border-top: 1px solid var(--border);
       background: var(--bg);
+    }
+
+    body[data-platform="instagram"] .composer-wrap {
+      border-top: none;
+      padding-top: 8px;
     }
 
     .image-url-bar {
@@ -441,18 +936,18 @@
     .composer-pill {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 6px;
       background: var(--composer-bg);
       border: 1px solid var(--composer-border);
       border-radius: 9999px;
-      padding: 6px 8px 6px 10px;
+      padding: 6px 8px 6px 8px;
     }
 
     .ig-cam-dot {
-      width: 32px;
-      height: 32px;
+      width: 34px;
+      height: 34px;
       border-radius: 50%;
-      background: #0095f6;
+      background: #4f5bd5;
       color: #fff;
       border: none;
       display: none;
@@ -511,6 +1006,45 @@
       color: var(--muted);
     }
 
+    /* Instagram right-side composer icons (Mic, Gallery, Sticker, Plus) */
+    .ig-composer-extras {
+      display: none;
+      align-items: center;
+      gap: 2px;
+      flex-shrink: 0;
+    }
+
+    body[data-platform="instagram"] .ig-composer-extras {
+      display: inline-flex;
+    }
+
+    body[data-platform="instagram"].has-draft .ig-composer-extras {
+      display: none;
+    }
+
+    body[data-platform="instagram"]:not(.has-draft) .send-btn {
+      display: none;
+    }
+
+    .ig-mini-icon {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      background: transparent;
+      border: none;
+      color: #f5f5f5;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .ig-mini-icon svg {
+      width: 21px;
+      height: 21px;
+      display: block;
+    }
+
     .send-btn {
       background: transparent;
       border: none;
@@ -552,6 +1086,95 @@
       height: 17px;
     }
 
+    /* Username Entry Modal */
+    .user-modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.82);
+      backdrop-filter: blur(8px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 500;
+      padding: 20px;
+    }
+
+    .user-modal-overlay.show {
+      display: flex;
+    }
+
+    .user-modal {
+      width: 100%;
+      max-width: 360px;
+      background: #16181c;
+      border: 1px solid #2f3336;
+      border-radius: 18px;
+      padding: 24px 22px;
+      text-align: center;
+    }
+
+    .user-modal h2 {
+      font-size: 19px;
+      font-weight: 800;
+      margin-bottom: 6px;
+    }
+
+    .user-modal p {
+      font-size: 13.5px;
+      color: var(--muted);
+      margin-bottom: 18px;
+    }
+
+    .user-modal-input-wrap {
+      display: flex;
+      align-items: center;
+      background: #0b0d10;
+      border: 1px solid #2f3336;
+      border-radius: 12px;
+      padding: 0 12px;
+      margin-bottom: 14px;
+    }
+
+    .user-modal-input-wrap:focus-within {
+      border-color: var(--accent);
+    }
+
+    .user-modal-at {
+      color: var(--muted);
+      font-weight: 700;
+      font-size: 15px;
+      margin-right: 4px;
+    }
+
+    .user-modal-input-wrap input {
+      flex: 1;
+      background: transparent;
+      border: none;
+      color: var(--text);
+      font-size: 15px;
+      padding: 11px 4px;
+      outline: none;
+    }
+
+    .user-modal-btn {
+      width: 100%;
+      padding: 11px 16px;
+      border-radius: 999px;
+      border: none;
+      background: var(--accent);
+      color: #fff;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .user-modal-error {
+      color: #f4212e;
+      font-size: 12.5px;
+      margin-bottom: 10px;
+      min-height: 16px;
+    }
+
     .toast {
       position: fixed;
       top: 66px;
@@ -566,7 +1189,7 @@
       opacity: 0;
       pointer-events: none;
       transition: opacity 0.2s;
-      z-index: 100;
+      z-index: 600;
     }
 
     .toast.show {
@@ -599,29 +1222,99 @@
         <div class="intro-handle" id="intro-handle"></div>
         <div class="intro-bio" id="intro-bio"></div>
         <div class="intro-stats" id="intro-stats"></div>
+        <div class="ig-business-link" id="ig-business-link" style="display:none;">Learn about business chats</div>
         <a class="view-profile-pill" id="intro-profile-btn" href="/" style="display:none;">View profile</a>
       </div>
       <div class="messages-list" id="messages-list"></div>
     </div>
 
-    <div class="composer-wrap">
-      <div class="image-url-bar" id="image-url-bar">
-        <input type="text" id="chat-image-url" placeholder="Paste image URL to attach (optional)...">
-        <button type="button" class="icon-btn" id="close-img-bar" style="width:30px;height:30px;font-size:15px;">✕</button>
+    <!-- Instagram New-Chat Community Standards Banner -->
+    <div class="ig-safety-banner" id="ig-safety-banner">
+      <button type="button" class="ig-safety-close" id="ig-safety-close" aria-label="Dismiss">×</button>
+      <div class="ig-safety-title">Help keep Instagram a supportive place</div>
+      <div class="ig-safety-text">
+        Remember to follow our <a href="https://transparency.meta.com/policies/community-standards/" target="_blank" rel="noopener noreferrer">Community Standards</a> and be respectful when messaging others.
       </div>
+    </div>
+
+    <!-- Active Reply Preview Bar -->
+    <div class="reply-preview-bar" id="reply-preview-bar">
+      <div class="reply-preview-info">
+        <div class="reply-preview-who" id="reply-preview-who"></div>
+        <div class="reply-preview-snippet" id="reply-preview-snippet"></div>
+      </div>
+      <button type="button" class="icon-btn" id="cancel-reply-btn" style="width:30px;height:30px;font-size:15px;" aria-label="Cancel reply">✕</button>
+    </div>
+
+    <div class="composer-wrap">
+      <div class="attached-photo-bar" id="attached-photo-bar">
+        <img id="attached-photo-thumb" src="" alt="Attached photo">
+        <span id="attached-photo-label">Photo ready to send</span>
+        <button type="button" class="icon-btn" id="remove-attached-photo" style="width:30px;height:30px;font-size:15px;" aria-label="Remove photo">✕</button>
+      </div>
+
+      <div class="recording-bar" id="recording-bar">
+        <div class="recording-indicator">
+          <span class="rec-dot"></span>
+          <span>Recording</span>
+          <span id="rec-timer">0:00</span>
+        </div>
+        <div class="recording-actions">
+          <button type="button" class="rec-cancel-btn" id="rec-cancel-btn">Cancel</button>
+          <button type="button" class="rec-send-btn" id="rec-send-btn">Send</button>
+        </div>
+      </div>
+
       <form class="composer-pill" id="chat-form">
-        <button type="button" class="ig-cam-dot" id="ig-photo-btn" title="Attach image URL" aria-label="Attach image">
+        <button type="button" class="ig-cam-dot" id="ig-photo-btn" title="Send photo" aria-label="Send photo">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
         </button>
-        <button type="button" class="x-photo-btn" id="x-photo-btn" title="Attach image URL" aria-label="Attach image">
+        <button type="button" class="x-photo-btn" id="x-photo-btn" title="Send photo" aria-label="Send photo">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
         </button>
+        <button type="button" class="x-mic-btn" id="x-mic-btn" title="Record voice note" aria-label="Record voice note">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><line x1="12" y1="17" x2="12" y2="21"/><line x1="9" y1="21" x2="15" y2="21"/></svg>
+        </button>
         <input type="text" class="composer-input" id="chat-input" autocomplete="off" placeholder="Start a new message">
+
+        <div class="ig-composer-extras">
+          <button type="button" class="ig-mini-icon" id="ig-mic-btn" title="Record voice note" aria-label="Voice message">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><line x1="12" y1="17" x2="12" y2="21"/><line x1="9" y1="21" x2="15" y2="21"/></svg>
+          </button>
+          <button type="button" class="ig-mini-icon" id="ig-gallery-btn" title="Send photo" aria-label="Send photo">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
+          </button>
+          <button type="button" class="ig-mini-icon" id="ig-sticker-btn" aria-label="Stickers">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M15.5 3H7a4 4 0 0 0-4 4v10a4 4 0 0 0 4 4h7l7-7V7a4 4 0 0 0-4-4h-1.5Z"/><path d="M14 21v-5a2 2 0 0 1 2-2h5"/><circle cx="9.5" cy="10" r="0.8" fill="currentColor"/><circle cx="14.5" cy="10" r="0.8" fill="currentColor"/><path d="M9.5 14a3.5 3.5 0 0 0 5 0"/></svg>
+          </button>
+          <button type="button" class="ig-mini-icon" id="ig-plus-btn" title="Switch username" aria-label="More">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+          </button>
+        </div>
+
         <button type="submit" class="send-btn" id="send-btn" aria-label="Send">
           <svg viewBox="0 0 24 24"><path d="M2.504 21.866l.526-2.108C3.04 19.719 4 15.823 4 12s-.96-7.719-.97-7.757l-.527-2.109L22.236 12 2.504 21.866zM5.981 13c-.072 1.962-.34 3.833-.583 5.183L17.764 12 5.398 5.818c.242 1.349.51 3.221.583 5.183H10v2H5.981z"/></svg>
         </button>
       </form>
     </div>
+  </div>
+
+  <input type="file" id="chat-file-input" accept="image/png,image/jpeg,image/webp,image/gif" style="display:none;">
+  <div class="reaction-picker-backdrop" id="reaction-picker-backdrop"></div>
+  <div class="reaction-picker" id="reaction-picker"></div>
+
+  <!-- Username Prompt Modal (before starting a new chat) -->
+  <div class="user-modal-overlay" id="user-modal-overlay">
+    <form class="user-modal" id="user-modal-form">
+      <h2 id="user-modal-title">Enter your username</h2>
+      <p id="user-modal-desc">Type your username so we know who is messaging.</p>
+      <div class="user-modal-input-wrap">
+        <span class="user-modal-at">@</span>
+        <input type="text" id="visitor-username-input" placeholder="your_username" maxlength="40" autocomplete="username" required>
+      </div>
+      <div class="user-modal-error" id="user-modal-error"></div>
+      <button type="submit" class="user-modal-btn">Continue to Chat</button>
+    </form>
   </div>
 
   <div class="toast" id="toast"></div>
@@ -633,13 +1326,20 @@
       tiktok: '<svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="24" fill="#20D5EC"/><path fill="#FFFFFF" d="M35.4 16.2a2.4 2.4 0 0 0-3.4 0L21.5 26.7l-5.5-5.5a2.4 2.4 0 0 0-3.4 3.4l7.2 7.2a2.4 2.4 0 0 0 3.4 0l12.2-12.2a2.4 2.4 0 0 0 0-3.4Z"/></svg>',
     };
 
+    const REPLY_ICON_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 14 4 9 9 4"/><path d="M20 20v-7a4 4 0 0 0-4-4H4"/></svg>';
+    const REACT_ICON_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8.5 14.5a3.8 3.8 0 0 0 7 0"/><circle cx="9" cy="10" r="0.8" fill="currentColor"/><circle cx="15" cy="10" r="0.8" fill="currentColor"/></svg>';
+    const PLAY_SVG = '<svg viewBox="0 0 24 24"><polygon points="7 4 20 12 7 20 7 4"/></svg>';
+    const PAUSE_SVG = '<svg viewBox="0 0 24 24"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>';
+    const REACTION_EMOJIS = ['❤️', '😂', '😮', '😢', '🙏', '👍'];
+    const WAVE_HEIGHTS = [35, 65, 90, 50, 80, 100, 60, 40, 85, 70, 95, 55, 75, 45, 88, 60, 42, 72];
+
     const HEADER_RIGHT_ICONS = {
-      x: `<button class="icon-btn" type="button" id="info-btn" title="Conversation info"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="9"/><line x1="12" y1="16" x2="12" y2="12"/><circle cx="12" cy="8.5" r="0.7" fill="currentColor"/></svg></button>`,
+      x: `<button class="icon-btn" type="button" id="switch-user-btn" title="Switch username"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="9"/><line x1="12" y1="16" x2="12" y2="12"/><circle cx="12" cy="8.5" r="0.7" fill="currentColor"/></svg></button>`,
       instagram: `
         <button class="icon-btn" type="button" id="call-btn" title="Audio call"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg></button>
         <button class="icon-btn" type="button" id="video-btn" title="Video call"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg></button>
       `,
-      tiktok: `<button class="icon-btn" type="button" id="more-btn" title="More"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="1.7"/><circle cx="5" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg></button>`,
+      tiktok: `<button class="icon-btn" type="button" id="switch-user-btn" title="More / Switch user"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="1.7"/><circle cx="5" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg></button>`,
     };
 
     const chatState = {
@@ -648,28 +1348,43 @@
       profile: null,
       conversationId: null,
       visitorId: null,
+      visitorUsername: '',
       messages: [],
+      replyingTo: null,
+      attachedImageUrl: '',
+      igBannerDismissed: false,
       sending: false,
       pollTimer: null,
+      activeAudio: null,
+      activeAudioMsgId: null,
     };
 
     const toastEl = document.getElementById('toast');
+    const igSafetyBanner = document.getElementById('ig-safety-banner');
+    const replyPreviewBar = document.getElementById('reply-preview-bar');
+    const replyPreviewWho = document.getElementById('reply-preview-who');
+    const replyPreviewSnippet = document.getElementById('reply-preview-snippet');
+    const userModalOverlay = document.getElementById('user-modal-overlay');
+    const userModalForm = document.getElementById('user-modal-form');
+    const visitorUsernameInput = document.getElementById('visitor-username-input');
+    const userModalError = document.getElementById('user-modal-error');
+    const chatForm = document.getElementById('chat-form');
+    const chatInput = document.getElementById('chat-input');
+    const chatFileInput = document.getElementById('chat-file-input');
+    const attachedPhotoBar = document.getElementById('attached-photo-bar');
+    const attachedPhotoThumb = document.getElementById('attached-photo-thumb');
+    const attachedPhotoLabel = document.getElementById('attached-photo-label');
+    const recordingBar = document.getElementById('recording-bar');
+    const recTimerEl = document.getElementById('rec-timer');
+    const reactionPicker = document.getElementById('reaction-picker');
+    const reactionBackdrop = document.getElementById('reaction-picker-backdrop');
+
     let toastTimer = null;
     function showToast(msg) {
       toastEl.textContent = msg;
       toastEl.classList.add('show');
       clearTimeout(toastTimer);
       toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2200);
-    }
-
-    function getOrCreateVisitorId() {
-      const key = 'social_studio_visitor_id';
-      let id = localStorage.getItem(key);
-      if (!id) {
-        id = (crypto.randomUUID ? crypto.randomUUID() : 'v-' + Math.random().toString(36).slice(2) + Date.now());
-        localStorage.setItem(key, id);
-      }
-      return id;
     }
 
     function parseRoute() {
@@ -703,6 +1418,18 @@
       }
 
       return { platform: 'x', identifier: 'default' };
+    }
+
+    function chatUserStorageKey(platform, identifier) {
+      return `social_chat_user_${platform}_${String(identifier || 'default').toLowerCase()}`;
+    }
+
+    function sanitizeVisitorUsername(raw) {
+      return String(raw || '')
+        .trim()
+        .replace(/^@+/, '')
+        .replace(/[^a-zA-Z0-9_.-]/g, '')
+        .slice(0, 40);
     }
 
     function profileBackUrl(profile) {
@@ -755,6 +1482,166 @@
       return d.toLocaleDateString([], { month: 'short', day: 'numeric' }) + `, ${timeStr}`;
     }
 
+    function updateDraftClass() {
+      const hasContent = Boolean(chatInput.value.trim() || chatState.attachedImageUrl);
+      document.body.classList.toggle('has-draft', hasContent);
+    }
+
+    function formatDuration(sec) {
+      const s = Math.max(0, Math.round(Number(sec) || 0));
+      const m = Math.floor(s / 60);
+      const r = s % 60;
+      return `${m}:${String(r).padStart(2, '0')}`;
+    }
+
+    function closeReactionPicker() {
+      reactionPicker.classList.remove('show');
+      reactionBackdrop.classList.remove('show');
+    }
+
+    function openReactionPicker(msg, anchorEl) {
+      reactionPicker.innerHTML = '';
+      const myCurrent = msg.reactions && msg.reactions.visitor;
+      REACTION_EMOJIS.forEach(emoji => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'reaction-pick-btn' + (myCurrent === emoji ? ' selected' : '');
+        btn.textContent = emoji;
+        btn.addEventListener('click', () => {
+          closeReactionPicker();
+          toggleReaction(msg.id, emoji);
+        });
+        reactionPicker.appendChild(btn);
+      });
+
+      const rect = anchorEl.getBoundingClientRect();
+      reactionPicker.classList.add('show');
+      reactionBackdrop.classList.add('show');
+      const pw = reactionPicker.offsetWidth || 250;
+      const left = Math.max(10, Math.min(window.innerWidth - pw - 10, rect.left + rect.width / 2 - pw / 2));
+      const top = Math.max(12, rect.top - 54);
+      reactionPicker.style.left = left + 'px';
+      reactionPicker.style.top = top + 'px';
+    }
+
+    reactionBackdrop.addEventListener('click', closeReactionPicker);
+
+    async function toggleReaction(messageId, emoji) {
+      if (!chatState.conversationId || !chatState.visitorId) return;
+      try {
+        const res = await fetch(
+          `/api/chat/session/${encodeURIComponent(chatState.conversationId)}/messages/${encodeURIComponent(messageId)}/reaction`,
+          {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ visitorId: chatState.visitorId, emoji }),
+          }
+        );
+        const data = await res.json();
+        if (res.ok && data.message) {
+          const idx = chatState.messages.findIndex(m => m.id === messageId);
+          if (idx !== -1) chatState.messages[idx] = data.message;
+          renderMessages(false);
+        }
+      } catch {
+        showToast('Could not update reaction');
+      }
+    }
+
+    function createVoicePlayer(msg) {
+      const wrap = document.createElement('div');
+      wrap.className = 'voice-bubble';
+
+      const playBtn = document.createElement('button');
+      playBtn.type = 'button';
+      playBtn.className = 'voice-play-btn';
+      playBtn.innerHTML = PLAY_SVG;
+
+      const wave = document.createElement('div');
+      wave.className = 'voice-wave';
+      const bars = WAVE_HEIGHTS.map(h => {
+        const b = document.createElement('div');
+        b.className = 'voice-bar';
+        b.style.height = Math.round((h / 100) * 22) + 'px';
+        wave.appendChild(b);
+        return b;
+      });
+
+      const durEl = document.createElement('span');
+      durEl.className = 'voice-dur';
+      durEl.textContent = formatDuration(msg.audioDuration || 0);
+
+      let audio = null;
+      const syncBars = (pct) => {
+        const lit = Math.round(pct * bars.length);
+        bars.forEach((b, i) => b.classList.toggle('played', i < lit));
+      };
+
+      playBtn.addEventListener('click', () => {
+        if (chatState.activeAudio && chatState.activeAudio !== audio) {
+          chatState.activeAudio.pause();
+          chatState.activeAudio = null;
+        }
+        if (!audio) {
+          audio = new Audio(msg.audio);
+          audio.addEventListener('loadedmetadata', () => {
+            if (Number.isFinite(audio.duration) && audio.duration > 0) {
+              durEl.textContent = formatDuration(audio.duration);
+            }
+          });
+          audio.addEventListener('timeupdate', () => {
+            const total = Number.isFinite(audio.duration) && audio.duration > 0 ? audio.duration : (msg.audioDuration || 1);
+            syncBars(audio.currentTime / total);
+            durEl.textContent = formatDuration(Math.max(0, total - audio.currentTime));
+          });
+          audio.addEventListener('pause', () => {
+            playBtn.innerHTML = PLAY_SVG;
+          });
+          audio.addEventListener('ended', () => {
+            playBtn.innerHTML = PLAY_SVG;
+            syncBars(0);
+            durEl.textContent = formatDuration(Number.isFinite(audio.duration) ? audio.duration : (msg.audioDuration || 0));
+          });
+        }
+
+        if (audio.paused) {
+          chatState.activeAudio = audio;
+          chatState.activeAudioMsgId = msg.id;
+          playBtn.innerHTML = PAUSE_SVG;
+          audio.play().catch(() => {
+            playBtn.innerHTML = PLAY_SVG;
+            showToast('Unable to play audio');
+          });
+        } else {
+          audio.pause();
+        }
+      });
+
+      wrap.append(playBtn, wave, durEl);
+      return wrap;
+    }
+
+    function updateIgSafetyBanner() {
+      const isIg = chatState.platform === 'instagram';
+      const isNewChat = (chatState.messages || []).length === 0;
+      igSafetyBanner.classList.toggle('show', isIg && isNewChat && !chatState.igBannerDismissed);
+    }
+
+    function setReplyingTo(msg) {
+      chatState.replyingTo = msg || null;
+      if (!msg) {
+        replyPreviewBar.classList.remove('show');
+        return;
+      }
+      const who = msg.sender === 'profile'
+        ? (chatState.profile ? chatState.profile.handle : 'Profile')
+        : 'yourself';
+      replyPreviewWho.textContent = `Replying to ${who}`;
+      replyPreviewSnippet.textContent = msg.text || (msg.audio ? 'Voice message' : msg.image ? 'Photo' : '');
+      replyPreviewBar.classList.add('show');
+      chatInput.focus();
+    }
+
     function applyPlatformChrome(profile) {
       const plat = profile.platform || 'x';
       document.body.setAttribute('data-platform', plat);
@@ -768,62 +1655,81 @@
       setAvatar(document.getElementById('header-avatar'), profile);
       const hName = document.getElementById('header-name');
       hName.innerHTML = '';
-      hName.appendChild(document.createTextNode(profile.name));
+      hName.appendChild(document.createTextNode(plat === 'instagram' ? profile.handle : profile.name));
       const b1 = badgeEl(profile);
       if (b1) hName.appendChild(b1);
 
       document.getElementById('header-sub').textContent =
-        plat === 'instagram' ? 'Active now' : profile.username;
+        plat === 'instagram' ? 'Business chat' : profile.username;
 
       document.getElementById('header-right').innerHTML = HEADER_RIGHT_ICONS[plat] || '';
-      document.querySelectorAll('#header-right button').forEach(btn => {
-        btn.addEventListener('click', () => showToast('Direct messaging only'));
+      const switchBtn = document.getElementById('switch-user-btn');
+      if (switchBtn) {
+        switchBtn.addEventListener('click', () => openUsernamePrompt(true));
+      }
+      document.querySelectorAll('#call-btn, #video-btn').forEach(btn => {
+        btn.addEventListener('click', () => showToast('Calls are not available'));
       });
 
       // Intro card
       setAvatar(document.getElementById('intro-avatar'), profile);
       const iName = document.getElementById('intro-name');
       iName.innerHTML = '';
-      iName.appendChild(document.createTextNode(profile.name));
-      const b2 = badgeEl(profile);
-      if (b2) iName.appendChild(b2);
+      iName.appendChild(document.createTextNode(plat === 'instagram' ? profile.handle : profile.name));
+      if (plat !== 'instagram') {
+        const b2 = badgeEl(profile);
+        if (b2) iName.appendChild(b2);
+      }
 
       document.getElementById('intro-handle').textContent =
-        plat === 'instagram' ? `${profile.handle} · Instagram` : profile.username;
+        plat === 'instagram' ? '' : profile.username;
 
       document.getElementById('intro-bio').textContent = plat === 'x' ? (profile.bio || '') : '';
 
       const statsEl = document.getElementById('intro-stats');
+      const igBizLink = document.getElementById('ig-business-link');
       if (plat === 'x') {
         const parts = [];
         if (profile.joined) parts.push(profile.joined.toLowerCase().startsWith('joined') ? profile.joined : `Joined ${profile.joined}`);
         parts.push(`${profile.followers || '0'} Followers`);
         statsEl.textContent = parts.join(' · ');
+        igBizLink.style.display = 'none';
       } else if (plat === 'instagram') {
-        const postCnt = profile.postsCount || String(profile.actualPostsCount || 0);
-        statsEl.textContent = `${profile.followers || '0'} followers · ${postCnt} posts`;
+        statsEl.textContent = '';
+        igBizLink.style.display = 'block';
       } else {
         statsEl.textContent = `${profile.followers || '0'} Followers · ${profile.likesCount || '0'} Likes`;
+        igBizLink.style.display = 'none';
       }
 
-      document.getElementById('intro-profile-btn').style.display = plat === 'x' ? 'none' : 'inline-block';
+      document.getElementById('intro-profile-btn').style.display = plat === 'tiktok' ? 'inline-block' : 'none';
 
       // Composer styling
-      const inputEl = document.getElementById('chat-input');
       const sendBtn = document.getElementById('send-btn');
       if (plat === 'instagram') {
-        inputEl.placeholder = 'Message...';
+        chatInput.placeholder = 'Message...';
         sendBtn.textContent = 'Send';
-        document.title = `${profile.name} • Instagram Direct`;
+        document.title = `${profile.handle} • Instagram Direct`;
       } else if (plat === 'tiktok') {
-        inputEl.placeholder = 'Send a message...';
+        chatInput.placeholder = 'Send a message...';
         sendBtn.innerHTML = '<svg viewBox="0 0 24 24"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>';
         document.title = `${profile.name} | TikTok Messages`;
       } else {
-        inputEl.placeholder = 'Start a new message';
+        chatInput.placeholder = 'Start a new message';
         sendBtn.innerHTML = '<svg viewBox="0 0 24 24"><path d="M2.504 21.866l.526-2.108C3.04 19.719 4 15.823 4 12s-.96-7.719-.97-7.757l-.527-2.109L22.236 12 2.504 21.866zM5.981 13c-.072 1.962-.34 3.833-.583 5.183L17.764 12 5.398 5.818c.242 1.349.51 3.221.583 5.183H10v2H5.981z"/></svg>';
         document.title = `${profile.name} (${profile.username}) / Messages`;
       }
+
+      updateDraftClass();
+      updateIgSafetyBanner();
+    }
+
+    function scrollToMessage(msgId) {
+      const target = document.querySelector(`[data-msg-id="${CSS.escape(msgId)}"]`);
+      if (!target) return;
+      target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      target.classList.add('highlight-flash');
+      setTimeout(() => target.classList.remove('highlight-flash'), 1100);
     }
 
     function renderMessages(forceScroll = false) {
@@ -852,6 +1758,7 @@
 
         const row = document.createElement('div');
         row.className = 'msg-row ' + (isOutgoing ? 'outgoing' : 'incoming');
+        row.dataset.msgId = m.id;
 
         if (!isOutgoing) {
           const av = document.createElement('div');
@@ -865,20 +1772,105 @@
         const col = document.createElement('div');
         col.className = 'msg-col';
 
+        // Quoted reply block
+        if (m.replyToText || m.replyToId) {
+          const qWrap = document.createElement('div');
+          qWrap.className = 'quoted-wrap';
+          const qLabel = document.createElement('div');
+          qLabel.className = 'quoted-label';
+          const profLabel = chatState.profile ? chatState.profile.handle : 'them';
+          if (isOutgoing) {
+            qLabel.textContent = m.replyToSender === 'profile' ? `You replied to ${profLabel}` : 'You replied to yourself';
+          } else {
+            qLabel.textContent = m.replyToSender === 'visitor' ? `${profLabel} replied to you` : `${profLabel} replied to themselves`;
+          }
+          const qBox = document.createElement('div');
+          qBox.className = 'quoted-box';
+          const qBar = document.createElement('div');
+          qBar.className = 'quoted-bar';
+          const qText = document.createElement('div');
+          qText.className = 'quoted-text';
+          qText.textContent = m.replyToText || 'Message';
+          qBox.append(qBar, qText);
+          qWrap.append(qLabel, qBox);
+          if (m.replyToId) {
+            qWrap.addEventListener('click', () => scrollToMessage(m.replyToId));
+          }
+          col.appendChild(qWrap);
+        }
+
         if (m.image) {
           const img = document.createElement('img');
           img.className = 'msg-image';
           img.src = m.image;
           img.referrerPolicy = 'no-referrer';
           img.alt = 'Shared photo';
+          img.addEventListener('dblclick', () => toggleReaction(m.id, '❤️'));
           col.appendChild(img);
+        }
+
+        const line = document.createElement('div');
+        line.className = 'msg-bubble-line';
+
+        if (m.audio) {
+          const vPlayer = createVoicePlayer(m);
+          vPlayer.addEventListener('dblclick', () => toggleReaction(m.id, '❤️'));
+          line.appendChild(vPlayer);
         }
 
         if (m.text) {
           const bubble = document.createElement('div');
           bubble.className = 'msg-bubble';
           bubble.textContent = m.text;
-          col.appendChild(bubble);
+          bubble.addEventListener('dblclick', () => toggleReaction(m.id, '❤️'));
+          line.appendChild(bubble);
+        }
+
+        const hoverActions = document.createElement('div');
+        hoverActions.className = 'msg-hover-actions';
+
+        const reactBtn = document.createElement('button');
+        reactBtn.type = 'button';
+        reactBtn.className = 'msg-reply-trigger';
+        reactBtn.title = 'React';
+        reactBtn.setAttribute('aria-label', 'React');
+        reactBtn.innerHTML = REACT_ICON_SVG;
+        reactBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          openReactionPicker(m, reactBtn);
+        });
+
+        const replyBtn = document.createElement('button');
+        replyBtn.type = 'button';
+        replyBtn.className = 'msg-reply-trigger';
+        replyBtn.title = 'Reply to this message';
+        replyBtn.setAttribute('aria-label', 'Reply');
+        replyBtn.innerHTML = REPLY_ICON_SVG;
+        replyBtn.addEventListener('click', () => setReplyingTo(m));
+
+        hoverActions.append(reactBtn, replyBtn);
+        line.appendChild(hoverActions);
+        col.appendChild(line);
+
+        // Reactions badge
+        const rxEntries = Object.values(m.reactions || {}).filter(Boolean);
+        if (rxEntries.length > 0) {
+          const unique = [...new Set(rxEntries)];
+          const rxPill = document.createElement('div');
+          rxPill.className = 'msg-reactions';
+          rxPill.title = 'Tap to react';
+          rxPill.textContent = unique.join('');
+          if (rxEntries.length > 1) {
+            const cnt = document.createElement('span');
+            cnt.className = 'msg-reactions-count';
+            cnt.textContent = String(rxEntries.length);
+            rxPill.appendChild(cnt);
+          }
+          rxPill.addEventListener('click', (e) => {
+            e.stopPropagation();
+            openReactionPicker(m, rxPill);
+          });
+          col.appendChild(rxPill);
         }
 
         if (isLastInGroup) {
@@ -891,6 +1883,8 @@
         row.appendChild(col);
         list.appendChild(row);
       });
+
+      updateIgSafetyBanner();
 
       if (forceScroll || nearBottom) {
         scrollEl.scrollTop = scrollEl.scrollHeight;
@@ -906,24 +1900,32 @@
         if (!res.ok) return;
         const data = await res.json();
         const incoming = data.messages || [];
-        const prevLast = chatState.messages[chatState.messages.length - 1]?.id;
-        const newLast = incoming[incoming.length - 1]?.id;
-        if (incoming.length !== chatState.messages.length || prevLast !== newLast) {
-          chatState.messages = incoming;
-          renderMessages(false);
+        const sig = (arr) => arr.map(m => `${m.id}:${JSON.stringify(m.reactions || {})}`).join('|');
+        if (sig(incoming) !== sig(chatState.messages)) {
+          // Avoid disrupting an actively playing voice note unless a new message arrived
+          const playing = chatState.activeAudio && !chatState.activeAudio.paused;
+          if (!playing || incoming.length !== chatState.messages.length) {
+            chatState.messages = incoming;
+            renderMessages(false);
+          }
         }
       } catch {
         // silent poll retry
       }
     }
 
-    async function initChat() {
-      const route = parseRoute();
-      chatState.platform = route.platform;
-      chatState.identifier = route.identifier;
-      chatState.visitorId = getOrCreateVisitorId();
+    async function startSessionForUsername(cleanHandle) {
+      if (chatState.pollTimer) {
+        clearInterval(chatState.pollTimer);
+        chatState.pollTimer = null;
+      }
+      chatState.visitorUsername = '@' + cleanHandle;
+      chatState.visitorId = 'user:' + cleanHandle.toLowerCase();
+      chatState.replyingTo = null;
+      setReplyingTo(null);
 
-      document.body.setAttribute('data-platform', chatState.platform);
+      localStorage.setItem(chatUserStorageKey(chatState.platform, chatState.identifier), cleanHandle);
+      localStorage.setItem('social_chat_last_username', cleanHandle);
 
       try {
         const res = await fetch('/api/chat/session', {
@@ -933,6 +1935,7 @@
             platform: chatState.platform,
             identifier: chatState.identifier,
             visitorId: chatState.visitorId,
+            visitorName: chatState.visitorUsername,
           }),
         });
         const data = await res.json();
@@ -955,28 +1958,245 @@
       }
     }
 
-    const imgBar = document.getElementById('image-url-bar');
-    const imgInput = document.getElementById('chat-image-url');
-    const chatInput = document.getElementById('chat-input');
+    function openUsernamePrompt(allowPrefillCurrent = false) {
+      userModalError.textContent = '';
+      const last = allowPrefillCurrent
+        ? sanitizeVisitorUsername(chatState.visitorUsername)
+        : (localStorage.getItem('social_chat_last_username') || '');
+      visitorUsernameInput.value = last;
+      userModalOverlay.classList.add('show');
+      setTimeout(() => visitorUsernameInput.focus(), 50);
+    }
 
-    ['x-photo-btn', 'ig-photo-btn'].forEach(id => {
+    userModalForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const clean = sanitizeVisitorUsername(visitorUsernameInput.value);
+      if (clean.length < 2) {
+        userModalError.textContent = 'Please enter a valid username (at least 2 letters or numbers).';
+        return;
+      }
+      userModalOverlay.classList.remove('show');
+      await startSessionForUsername(clean);
+    });
+
+    async function initChat() {
+      const route = parseRoute();
+      chatState.platform = route.platform;
+      chatState.identifier = route.identifier;
+      document.body.setAttribute('data-platform', chatState.platform);
+
+      // Load public profile preview behind the username prompt so chrome looks real right away
+      try {
+        const profRes = await fetch(
+          `/api/profiles/${encodeURIComponent(chatState.identifier)}?platform=${encodeURIComponent(chatState.platform)}`
+        );
+        if (profRes.ok) {
+          const pData = await profRes.json();
+          chatState.profile = pData.profile;
+          applyPlatformChrome(chatState.profile);
+        }
+      } catch {
+        // ignore preview fetch error
+      }
+
+      const params = new URLSearchParams(window.location.search);
+      const savedHandle = params.get('switch')
+        ? ''
+        : sanitizeVisitorUsername(localStorage.getItem(chatUserStorageKey(chatState.platform, chatState.identifier)) || '');
+
+      if (savedHandle && savedHandle.length >= 2) {
+        await startSessionForUsername(savedHandle);
+      } else {
+        openUsernamePrompt(false);
+      }
+    }
+
+    document.getElementById('ig-safety-close').addEventListener('click', () => {
+      chatState.igBannerDismissed = true;
+      updateIgSafetyBanner();
+    });
+
+    document.getElementById('ig-business-link').addEventListener('click', () => {
+      showToast('Business chats connect directly with this account.');
+    });
+
+    document.getElementById('cancel-reply-btn').addEventListener('click', () => setReplyingTo(null));
+
+    // --- Direct Photo Upload (Cloudinary / Local) ---
+    function setAttachedImage(url) {
+      chatState.attachedImageUrl = url || '';
+      if (url) {
+        attachedPhotoThumb.src = url;
+        attachedPhotoLabel.textContent = 'Photo ready to send';
+        attachedPhotoBar.classList.add('show');
+      } else {
+        attachedPhotoThumb.src = '';
+        attachedPhotoBar.classList.remove('show');
+      }
+      updateDraftClass();
+    }
+
+    ['x-photo-btn', 'ig-photo-btn', 'ig-gallery-btn'].forEach(id => {
       document.getElementById(id).addEventListener('click', () => {
-        imgBar.classList.toggle('show');
-        if (imgBar.classList.contains('show')) imgInput.focus();
+        chatFileInput.value = '';
+        chatFileInput.click();
       });
     });
 
-    document.getElementById('close-img-bar').addEventListener('click', () => {
-      imgInput.value = '';
-      imgBar.classList.remove('show');
+    chatFileInput.addEventListener('change', async () => {
+      const file = chatFileInput.files && chatFileInput.files[0];
+      if (!file) return;
+      const fd = new FormData();
+      fd.append('file', file);
+      showToast('Uploading photo...');
+      try {
+        const res = await fetch('/api/chat/upload', { method: 'POST', body: fd });
+        const data = await res.json();
+        if (!res.ok) {
+          showToast(data.error || 'Photo upload failed');
+          return;
+        }
+        setAttachedImage(data.url);
+        chatInput.focus();
+      } catch {
+        showToast('Network error uploading photo');
+      }
     });
 
-    document.getElementById('chat-form').addEventListener('submit', async (e) => {
+    document.getElementById('remove-attached-photo').addEventListener('click', () => setAttachedImage(''));
+
+    // --- Voice Note Recorder ---
+    let mediaRecorder = null;
+    let recStream = null;
+    let recChunks = [];
+    let recStartMs = 0;
+    let recInterval = null;
+    let recCancelled = false;
+
+    function stopRecordingTracks() {
+      if (recInterval) {
+        clearInterval(recInterval);
+        recInterval = null;
+      }
+      if (recStream) {
+        recStream.getTracks().forEach(t => t.stop());
+        recStream = null;
+      }
+      recordingBar.classList.remove('show');
+      chatForm.style.display = 'flex';
+    }
+
+    async function startVoiceRecording() {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof MediaRecorder === 'undefined') {
+        showToast('Voice recording is not supported in this browser');
+        return;
+      }
+      if (!chatState.conversationId) return;
+      try {
+        recStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        const preferred = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg'];
+        const mimeType = preferred.find(t => MediaRecorder.isTypeSupported(t)) || '';
+        mediaRecorder = mimeType ? new MediaRecorder(recStream, { mimeType }) : new MediaRecorder(recStream);
+        recChunks = [];
+        recCancelled = false;
+        recStartMs = Date.now();
+        recTimerEl.textContent = '0:00';
+
+        mediaRecorder.ondataavailable = (ev) => {
+          if (ev.data && ev.data.size > 0) recChunks.push(ev.data);
+        };
+
+        mediaRecorder.onstop = async () => {
+          const durationSec = Math.max(1, Math.round((Date.now() - recStartMs) / 1000));
+          const type = (mediaRecorder && mediaRecorder.mimeType) || 'audio/webm';
+          stopRecordingTracks();
+          if (recCancelled || recChunks.length === 0) return;
+
+          const blob = new Blob(recChunks, { type });
+          const ext = type.includes('mp4') ? 'm4a' : type.includes('ogg') ? 'ogg' : 'webm';
+          const fd = new FormData();
+          fd.append('file', blob, `voice-${Date.now()}.${ext}`);
+
+          showToast('Sending voice note...');
+          try {
+            const upRes = await fetch('/api/chat/upload', { method: 'POST', body: fd });
+            const upData = await upRes.json();
+            if (!upRes.ok) {
+              showToast(upData.error || 'Voice upload failed');
+              return;
+            }
+            const msgRes = await fetch(`/api/chat/session/${encodeURIComponent(chatState.conversationId)}/messages`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                visitorId: chatState.visitorId,
+                visitorName: chatState.visitorUsername,
+                audio: upData.url,
+                audioDuration: durationSec,
+                replyToId: chatState.replyingTo ? chatState.replyingTo.id : '',
+              }),
+            });
+            const msgData = await msgRes.json();
+            if (msgRes.ok && msgData.message) {
+              setReplyingTo(null);
+              chatState.messages.push(msgData.message);
+              renderMessages(true);
+            } else {
+              showToast(msgData.error || 'Failed to send voice note');
+            }
+          } catch {
+            showToast('Network error sending voice note');
+          }
+        };
+
+        mediaRecorder.start();
+        chatForm.style.display = 'none';
+        recordingBar.classList.add('show');
+        recInterval = setInterval(() => {
+          recTimerEl.textContent = formatDuration((Date.now() - recStartMs) / 1000);
+        }, 300);
+      } catch {
+        showToast('Microphone permission denied');
+        stopRecordingTracks();
+      }
+    }
+
+    ['ig-mic-btn', 'x-mic-btn'].forEach(id => {
+      document.getElementById(id).addEventListener('click', startVoiceRecording);
+    });
+
+    document.getElementById('rec-cancel-btn').addEventListener('click', () => {
+      recCancelled = true;
+      if (mediaRecorder && mediaRecorder.state !== 'inactive') {
+        mediaRecorder.stop();
+      } else {
+        stopRecordingTracks();
+      }
+    });
+
+    document.getElementById('rec-send-btn').addEventListener('click', () => {
+      recCancelled = false;
+      if (mediaRecorder && mediaRecorder.state !== 'inactive') {
+        mediaRecorder.stop();
+      }
+    });
+
+    document.getElementById('ig-sticker-btn').addEventListener('click', () => {
+      chatInput.value += '❤️';
+      updateDraftClass();
+      chatInput.focus();
+    });
+
+    document.getElementById('ig-plus-btn').addEventListener('click', () => openUsernamePrompt(true));
+
+    chatInput.addEventListener('input', updateDraftClass);
+
+    chatForm.addEventListener('submit', async (e) => {
       e.preventDefault();
       if (chatState.sending || !chatState.conversationId) return;
 
       const text = chatInput.value.trim();
-      const image = imgInput.value.trim();
+      const image = chatState.attachedImageUrl;
       if (!text && !image) return;
 
       chatState.sending = true;
@@ -988,8 +2208,10 @@
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             visitorId: chatState.visitorId,
+            visitorName: chatState.visitorUsername,
             text,
             image,
+            replyToId: chatState.replyingTo ? chatState.replyingTo.id : '',
           }),
         });
         const data = await res.json();
@@ -998,8 +2220,9 @@
           return;
         }
         chatInput.value = '';
-        imgInput.value = '';
-        imgBar.classList.remove('show');
+        setAttachedImage('');
+        setReplyingTo(null);
+        updateDraftClass();
         chatState.messages.push(data.message);
         renderMessages(true);
       } catch (err) {

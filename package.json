@@ -15,5 +15,8 @@
     "express": "^4.21.2",
     "multer": "^2.5.0",
     "pg": "^8.23.1"
+  },
+  "devDependencies": {
+    "@flydotio/dockerfile": "^0.7.16"
   }
 }

@@ -77,48 +77,114 @@ app.use('/api', (req, res, next) => {
   next();
 });
 
-// File upload configuration (optional; external image URLs recommended on Render Free tier)
-const ALLOWED_MIME = new Map([
+// File upload configuration (Cloudinary when env vars are set, local uploads/ fallback)
+const CLOUDINARY_CLOUD_NAME = (process.env.CLOUDINARY_CLOUD_NAME || '').trim();
+const CLOUDINARY_API_KEY = (process.env.CLOUDINARY_API_KEY || '').trim();
+const CLOUDINARY_API_SECRET = (process.env.CLOUDINARY_API_SECRET || '').trim();
+const CLOUDINARY_FOLDER = (process.env.CLOUDINARY_FOLDER || 'social-studio').trim();
+const USE_CLOUDINARY = Boolean(CLOUDINARY_CLOUD_NAME && CLOUDINARY_API_KEY && CLOUDINARY_API_SECRET);
+
+const ALLOWED_MEDIA_MIME = new Map([
   ['image/jpeg', '.jpg'],
+  ['image/jpg', '.jpg'],
   ['image/png', '.png'],
   ['image/webp', '.webp'],
   ['image/gif', '.gif'],
+  ['audio/webm', '.webm'],
+  ['audio/mp4', '.m4a'],
+  ['audio/x-m4a', '.m4a'],
+  ['audio/mpeg', '.mp3'],
+  ['audio/ogg', '.ogg'],
+  ['audio/wav', '.wav'],
+  ['audio/aac', '.aac'],
+  ['video/webm', '.webm'],
 ]);
 
-const storage = multer.diskStorage({
-  destination: (_req, _file, cb) => cb(null, UPLOADS_DIR),
-  filename: (_req, file, cb) => {
-    const ext = ALLOWED_MIME.get(file.mimetype) || '.png';
-    cb(null, `${Date.now()}-${crypto.randomBytes(6).toString('hex')}${ext}`);
-  },
-});
+function baseMime(mimetype) {
+  return String(mimetype || '').split(';')[0].trim().toLowerCase();
+}
 
 const upload = multer({
-  storage,
-  limits: { fileSize: 10 * 1024 * 1024 },
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 15 * 1024 * 1024 },
   fileFilter: (_req, file, cb) => {
-    if (ALLOWED_MIME.has(file.mimetype)) {
+    const mime = baseMime(file.mimetype);
+    if (ALLOWED_MEDIA_MIME.has(mime)) {
       cb(null, true);
     } else {
-      cb(new Error('Only JPG, PNG, WEBP, and GIF images are allowed.'));
+      cb(new Error('Only image (JPG, PNG, WEBP, GIF) and audio (WEBM, M4A, MP3, OGG, WAV) files are allowed.'));
     }
   },
 });
 
-app.post('/api/upload', (req, res) => {
-  upload.single('file')(req, res, (err) => {
-    if (err) {
-      return res.status(400).json({ error: err.message || 'Upload failed.' });
-    }
-    if (!req.file) {
-      return res.status(400).json({ error: 'No image file provided.' });
-    }
-    return res.status(201).json({
-      url: `/uploads/${req.file.filename}`,
-      filename: req.file.filename,
-    });
+async function uploadToCloudinary(file, subfolder) {
+  const mime = baseMime(file.mimetype) || 'application/octet-stream';
+  const ext = ALLOWED_MEDIA_MIME.get(mime) || '.bin';
+  const folder = subfolder ? `${CLOUDINARY_FOLDER}/${subfolder}` : CLOUDINARY_FOLDER;
+  const timestamp = Math.floor(Date.now() / 1000);
+  const signString = `folder=${folder}&timestamp=${timestamp}${CLOUDINARY_API_SECRET}`;
+  const signature = crypto.createHash('sha1').update(signString).digest('hex');
+
+  const form = new FormData();
+  const filename = `upload-${Date.now()}${ext}`;
+  form.append('file', new Blob([file.buffer], { type: mime }), filename);
+  form.append('api_key', CLOUDINARY_API_KEY);
+  form.append('timestamp', String(timestamp));
+  form.append('folder', folder);
+  form.append('signature', signature);
+
+  const res = await fetch(`https://api.cloudinary.com/v1_1/${encodeURIComponent(CLOUDINARY_CLOUD_NAME)}/auto/upload`, {
+    method: 'POST',
+    body: form,
   });
-});
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok || !data.secure_url) {
+    throw new Error(data.error?.message || 'Cloudinary upload failed.');
+  }
+  return {
+    url: data.secure_url,
+    provider: 'cloudinary',
+    kind: mime.startsWith('image/') ? 'image' : 'audio',
+  };
+}
+
+async function persistUploadedFile(file, subfolder = '') {
+  if (USE_CLOUDINARY) {
+    return uploadToCloudinary(file, subfolder);
+  }
+  const mime = baseMime(file.mimetype);
+  const ext = ALLOWED_MEDIA_MIME.get(mime) || '.bin';
+  const filename = `${Date.now()}-${crypto.randomBytes(6).toString('hex')}${ext}`;
+  fs.writeFileSync(path.join(UPLOADS_DIR, filename), file.buffer);
+  return {
+    url: `/uploads/${filename}`,
+    filename,
+    provider: 'local',
+    kind: mime.startsWith('image/') ? 'image' : 'audio',
+  };
+}
+
+function makeUploadHandler(subfolder) {
+  return (req, res, next) => {
+    upload.single('file')(req, res, async (err) => {
+      if (err) {
+        return res.status(400).json({ error: err.message || 'Upload failed.' });
+      }
+      if (!req.file) {
+        return res.status(400).json({ error: 'No file provided.' });
+      }
+      try {
+        const result = await persistUploadedFile(req.file, subfolder);
+        return res.status(201).json(result);
+      } catch (uploadErr) {
+        return next(uploadErr);
+      }
+    });
+  };
+}
+
+app.post('/api/upload', makeUploadHandler('admin'));
+app.post('/api/chat/upload', makeUploadHandler('chat'));
 
 // --- Profiles API ---
 
@@ -455,6 +521,17 @@ app.post('/api/chat/session/:conversationId/messages', asyncHandler(async (req, 
   res.status(201).json(result);
 }));
 
+app.post('/api/chat/session/:conversationId/messages/:messageId/reaction', asyncHandler(async (req, res) => {
+  const body = req.body || {};
+  const result = await db.toggleVisitorReaction(
+    req.params.conversationId,
+    body.visitorId,
+    req.params.messageId,
+    body.emoji
+  );
+  res.json(result);
+}));
+
 // --- Admin Inbox & Reply API ---
 
 app.get('/api/admin/conversations', asyncHandler(async (req, res) => {
@@ -471,6 +548,17 @@ app.get('/api/admin/conversations/:conversationId', asyncHandler(async (req, res
 app.post('/api/admin/conversations/:conversationId/messages', asyncHandler(async (req, res) => {
   const result = await db.sendAdminMessage(req.params.conversationId, req.body || {});
   res.status(201).json(result);
+}));
+
+app.post('/api/admin/conversations/:conversationId/messages/:messageId/reaction', asyncHandler(async (req, res) => {
+  const body = req.body || {};
+  const result = await db.toggleAdminReaction(
+    req.params.conversationId,
+    req.params.messageId,
+    body.emoji,
+    body.actor || 'profile'
+  );
+  res.json(result);
 }));
 
 app.delete('/api/admin/conversations/:conversationId', asyncHandler(async (req, res) => {
@@ -523,6 +611,7 @@ async function start() {
     console.log(`  TikTok profile    : http://localhost:${PORT}/tiktok`);
     console.log(`  Admin panel       : http://localhost:${PORT}/admin`);
     console.log(`  Storage           : ${db.storageType === 'postgres' ? 'Neon PostgreSQL (DATABASE_URL)' : 'Local JSON (profiles.json)'}`);
+    console.log(`  Media uploads     : ${USE_CLOUDINARY ? `Cloudinary (${CLOUDINARY_CLOUD_NAME})` : 'Local uploads/ (set CLOUDINARY_* for Render)'}`);
     console.log(`  Admin auth        : ${ADMIN_PASSWORD ? 'ENABLED' : 'disabled (set ADMIN_PASSWORD to enable)'}`);
   });
 }
