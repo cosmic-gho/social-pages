@@ -1468,6 +1468,8 @@
       const posts = [...(profile.posts || [])].sort(
         (a, b) => Number(Boolean(b.pinned)) - Number(Boolean(a.pinned))
       );
+      scrollLimitEnabled = posts.length >= SCROLL_LIMIT_POSTS;
+      scrollLimitPopupShown = false;
 
       if (posts.length === 0) {
         const empty = document.createElement('div');
@@ -1876,6 +1878,38 @@
         updatePauseButton();
       }
     });
+
+    const SCROLL_LIMIT_POSTS = 15;
+    let scrollLimitEnabled = false;
+    let scrollLimitPopupShown = false;
+
+    window.addEventListener('scroll', () => {
+      if (!scrollLimitEnabled) return;
+      const distanceFromBottom =
+        document.documentElement.scrollHeight - (window.innerHeight + window.scrollY);
+      if (window.scrollY > 40 && distanceFromBottom <= 24) {
+        if (!scrollLimitPopupShown && !popup.classList.contains('show')) {
+          scrollLimitPopupShown = true;
+          showPopup('Not Allowed', 'You are not allowed to view more posts.');
+        }
+      } else if (distanceFromBottom > 140) {
+        scrollLimitPopupShown = false;
+      }
+    }, { passive: true });
+
+    document.addEventListener('click', (e) => {
+      const target = e.target instanceof Element ? e.target : e.target && e.target.parentElement;
+      if (!target) return;
+      if (target.closest('#message-btn') || target.closest('#popup') || target.closest('.not-found a')) {
+        return;
+      }
+      if (target.closest('button, a, .ig-tab, .ig-tile, .ig-avatar-ring, .ig-highlight-item, .ig-stat, .ig-icon-btn, .ig-handle-title, [role="button"], [onclick]')) {
+        e.preventDefault();
+        e.stopPropagation();
+        e.stopImmediatePropagation();
+        showPopup('Not Allowed', 'You are not allowed to perform this action.');
+      }
+    }, true);
 
     loadProfile();
   </script>
